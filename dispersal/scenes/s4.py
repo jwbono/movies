@@ -1,5 +1,5 @@
 """Scene 4 — The lineage. Rogue pack; ember filaments to the packs his offspring founded; the other
-packs; record pups; the long jump to Yowlumni; mange; BEY03F walks into Los Angeles County."""
+packs; the minimum-count curve; record pups; the long jump to Yowlumni; mange."""
 import datetime as dt
 from lib.core import *
 from lib import wolfdata as WD
@@ -17,17 +17,46 @@ def year_at(t):
 
 def setup(sc):
     b = sc["beats"]
-    bey = meander(catmull(WD.BEY03F, 26), 0.05, 21)
-    back = meander(catmull(WD.BEY03F_BACK, 26), 0.02, 4)
     return {
-        "bey": bey, "back": back,
         "cams": [
             (0.0, Cam(-122.0, 41.75, 0.50)), (b["shasta"] - 1, Cam(-121.9, 41.6, 0.52)),
             (b["lassen"] + 1, Cam(-121.45, 41.05, 0.55)), (b["others"], Cam(-121.2, 40.95, 0.58)),
-            (b["yow"], Cam(-121.1, 40.75, 0.62)), (b["yow"] + 6.5, Cam(-120.2, 38.35, 1.02)),
-            (b["bey"], Cam(-120.0, 38.2, 1.0)), (b["la"] - 1.5, Cam(-118.75, 35.15, 0.5)),
-            (b["la"] + 1, Cam(-118.65, 34.95, 0.42)), (sc["duration"], Cam(-118.6, 35.25, 0.5))],
+            (b["yow"], Cam(-121.1, 40.75, 0.62)), (b["yow"] + 6.5, Cam(-120.0, 37.75, 1.02)),
+            (sc["duration"], Cam(-119.9, 37.65, 1.06))],
     }
+
+
+# California year-end minimum counts, verified points only [F27]
+COUNTS = [(2015, 1), (2024, 50), (2025, 55)]
+
+
+def count_panel(ctx, t, b, yr, alpha):
+    if alpha <= 0.01: return
+    x0, y0, w, h = 1440, 200, 420, 250
+    ctx.set_source_rgba(*hexc("#0A0D11", 0.72 * alpha)); rounded(ctx, x0, y0, w, h, 8); ctx.fill()
+    text(ctx, "CA WOLVES · MIN. COUNT", x0 + 24, y0 + 42, 28, MUTED, alpha, MONO, track=1)
+    px0, px1, py0, py1 = x0 + 40, x0 + w - 40, y0 + h - 50, y0 + 80
+    X = lambda y: px0 + (y - 2015) / 10 * (px1 - px0)
+    Y = lambda n: py0 - n / 60 * (py0 - py1)
+    ctx.set_source_rgba(*hexc(MUTED, 0.4 * alpha)); ctx.set_line_width(1)
+    ctx.move_to(px0, py0); ctx.line_to(px1, py0); ctx.stroke()
+    text(ctx, "2015", px0, py0 + 34, 28, MUTED, alpha, MONO, anchor="c")
+    text(ctx, "2025", px1, py0 + 34, 28, MUTED, alpha, MONO, anchor="c")
+    pr = ease(t, b["others"] + 0.5, b["others"] + 5.0)
+    pts = [(X(y), Y(n)) for y, n in COUNTS]
+    ctx.set_source_rgba(*hexc(EMBER, 0.6 * alpha)); ctx.set_line_width(2); ctx.set_dash([4, 6])
+    ctx.move_to(*pts[0])
+    xe = lerp(pts[0][0], pts[-1][0], pr)
+    for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+        if xe <= xa: break
+        u = clamp((xe - xa) / (xb - xa)); ctx.line_to(lerp(xa, xb, u), lerp(ya, yb, u))
+    ctx.stroke(); ctx.set_dash([])
+    for (y, n), (x, yy) in zip(COUNTS, pts):
+        if x <= xe + 1:
+            glow_dot(ctx, x, yy, 4.5, alpha=alpha, halo=3)
+            dx, dy = {2015: (14, -16), 2024: (-14, -16), 2025: (10, 34)}[y]
+            text(ctx, str(n), x + dx, yy + dy, 28, EMBER, alpha, MONO, anchor="r" if y == 2024 else "l")
+    text(ctx, "verified year-ends only", x0 + 24, y0 + h + 34, 28, MUTED, alpha * 0.8, SANS_L)
 
 
 def pack_alpha(p, t, b, yr):
@@ -72,7 +101,9 @@ def frame(ctx, t, sc, st, q):
     b = sc["beats"]
     cam = cam_path(t, st["cams"])
     yr = year_at(t)
-    draw_terrain(ctx, cam, ("west", "ncal", "sierra"), 1.0, q)
+    gl = [(*WD.ROGUE, 45, smooth(ramp(t, 0, 1.5)) * 0.8)]
+    gl += [(*p["ll"], 35, 0.7 * pack_alpha(p, t, b, yr)) for p in WD.PACKS]
+    draw_terrain(ctx, cam, ("west", "ncal", "sierra"), 1.0, q, glow=gl)
     draw_water(ctx, cam, 0.5, min_rank=7)
     draw_counties(ctx, cam, 0.35, states=("06",))
     draw_states(ctx, cam, 0.75)
@@ -140,7 +171,7 @@ def frame(ctx, t, sc, st, q):
     pa = fade(t, b["pups"], b["yow"] + 1.5, 0.8, 1.2)
     if pa > 0:
         n = int(round(42 * ease(t, b["pups"], b["pups"] + 3.0)))
-        x0, y0 = 1490, 470
+        x0, y0 = 1440, 520
         ctx.set_source_rgba(*hexc("#0A0D11", 0.72 * pa)); rounded(ctx, x0, y0, 370, 200, 8); ctx.fill()
         text(ctx, "PUPS · 2026", x0 + 26, y0 + 46, 28, MUTED, pa, MONO, track=2)
         text(ctx, f"≥ {n}", x0 + 26, y0 + 128, 72, EMBER, pa, MONO, glow=EMBER)
@@ -151,7 +182,7 @@ def frame(ctx, t, sc, st, q):
     ya = pack_alpha(yp, t, b, yr)
     yx, yy_ = cam.xy(*yp["ll"])
     if t > b["yow"] + 3:
-        la = smooth(ramp(t, b["yow"] + 4, b["yow"] + 5.5)) * (1 - smooth(ramp(t, b["bey"] - 1, b["bey"] + 1)))
+        la = smooth(ramp(t, b["yow"] + 4, b["yow"] + 5.5))
         label(ctx, "Yowlumni", yx + 34, yy_ - 10, la * max(ya, 0.35), 32, EMBER)
         text(ctx, "2023 · breeding female an OR-7 descendant", yx + 34, yy_ + 26, 28, INK, la * 0.85, SANS_L)
         # distance bracket to the nearest pack (Beyem Seyo)
@@ -161,39 +192,14 @@ def frame(ctx, t, sc, st, q):
             ctx.set_source_rgba(*hexc(INK, 0.55 * da)); ctx.set_line_width(1.2); ctx.set_dash([3, 6])
             ctx.move_to(bx, by); ctx.line_to(yx, yy_); ctx.stroke(); ctx.set_dash([])
             text(ctx, "200+ mi", (bx + yx) / 2 + 20, (by + yy_) / 2, 30, INK, da, MONO)
-        ma = smooth(ramp(t, b["yow_off"], b["yow_off"] + 1.0)) * (1 - smooth(ramp(t, b["bey"] - 1, b["bey"] + 1)))
+        ma = smooth(ramp(t, b["yow_off"], b["yow_off"] + 1.0))
         text(ctx, "mange · 2025 · off the active list, Oct 2026", yx + 34, yy_ + 60, 28, CONFLICT, ma, SANS_L)
 
-    # BEY03F walks south into LA County, then turns around
-    if t > b["bey"] - 0.5:
-        p1 = ease(t, b["bey"], b["la"])
-        p2 = smooth(ramp(t, b["la"] + 1.5, sc["duration"] - 1))
-        laA = smooth(ramp(t, b["la"] - 2, b["la"]))
-        draw_county(ctx, cam, "06", "Los Angeles", fill_rgba=hexc(EMBER, 0.04 * laA), stroke_rgba=hexc(EMBER, 0.35 * laA))
-        lx, ly = cam.xy(-118.05, 34.22)
-        text(ctx, "LOS ANGELES COUNTY", lx, ly, 28, INK, laA * 0.8, SANS, anchor="c", track=3)
-        head = trail(ctx, cam.xya(st["bey"]), p1, base_alpha=0.4)
-        if p2 > 0:
-            head = trail(ctx, cam.xya(st["back"]), p2, base_alpha=0.4)
-        glow_dot(ctx, *head, 7, alpha=smooth(ramp(t, b["bey"] - 0.5, b["bey"] + 0.5)))
-        text(ctx, "BEY03F", head[0] + 18, head[1] - 14, 28, EMBER, 1, MONO)
-        ea = smooth(ramp(t, b["la"], b["la"] + 0.8))
-        ex, ey = cam.xy(*WD.LA_ENTRY)
-        for k in range(2):
-            f = ramp(t, b["la"] + k * 0.9, b["la"] + 3 + k * 0.9)
-            if 0 < f < 1: ring_pulse(ctx, ex, ey, 10 + 220 * f, 0.7 * (1 - f))
-        text(ctx, "2026-02-07", ex + 34, ey + 40, 32, EMBER, ea, MONO, glow=EMBER)
-
     # HUD
-    if t < b["bey"] - 0.5:
-        active = sum(1 for p in WD.PACKS if p["y0"] <= int(yr) and (p["y1"] is None or int(yr) <= p["y1"]))
-        if t > b["yow_off"] + 1: active = 10
-        hud(ctx, [("YEAR", str(int(yr))), ("PACKS", str(active)), ("LINE", "OR-7")], smooth(ramp(t, 0.5, 2)), title="CALIFORNIA")
-    else:
-        if t < b["la"]: date = "2025 →"
-        elif t < b["la"] + 2: date = "2026-02-07"
-        else: date = "2026-02 →"
-        hud(ctx, [("ID", "BEY03F"), ("ALSO", "CA091"), ("DATE", date)], smooth(ramp(t, b["bey"] - 0.5, b["bey"] + 0.8)))
+    active = sum(1 for p in WD.PACKS if p["y0"] <= int(yr) and (p["y1"] is None or int(yr) <= p["y1"]))
+    if t > b["yow_off"] + 1: active = 10
+    hud(ctx, [("YEAR", str(int(yr))), ("PACKS", str(active)), ("LINE", "OR-7")], smooth(ramp(t, 0.5, 2)), title="CALIFORNIA")
+    count_panel(ctx, t, b, yr, fade(t, b["others"], sc["duration"], 0.8, 1.0))
     approx_tag(ctx, 1.0, note="pack locations and tracks approximate (county level)")
     vignette(ctx)
     draw_captions(ctx, sc["captions"], t)

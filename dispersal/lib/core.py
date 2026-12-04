@@ -76,11 +76,11 @@ def cam_path(t, keys):
 # ------------------------------------------------------------------ terrain
 _KEEP = []
 class Raster:
-    def __init__(self, name):
+    def __init__(self, name, kind="topo"):
         meta = json.load(open(os.path.join(ROOT, "terrain", f"dem_{name}.json")))
         self.name = name
         self.lon0, self.lon1, self.lat0, self.lat1 = meta["lon0"], meta["lon1"], meta["lat0"], meta["lat1"]
-        img = Image.open(os.path.join(ROOT, "terrain", f"topo_{name}.png")).convert("RGBA")
+        img = Image.open(os.path.join(ROOT, "terrain", f"{kind}_{name}.png")).convert("RGBA")
         self.levels = []
         lvl = img
         for i in range(5):
@@ -104,7 +104,7 @@ class Raster:
         _KEEP.append(buf)
         return s
 
-    def draw(self, ctx, cam, alpha=1.0, out_scale=1.0):
+    def draw(self, ctx, cam, alpha=1.0, out_scale=1.0, mask=None):
         if alpha <= 0.003:
             return
         l0, l1, b0, b1 = cam.bounds()
@@ -119,23 +119,27 @@ class Raster:
             if s.get_width() >= dev_px * 0.9:
                 lvl = i
         s = self.levels[lvl]
-        ctx.save()
-        ctx.translate(x0, y0)
-        ctx.scale((x1 - x0) / s.get_width(), (y1 - y0) / s.get_height())
-        ctx.set_source_surface(s, 0, 0)
-        ctx.get_source().set_filter(cairo.FILTER_BILINEAR)
-        ctx.paint_with_alpha(alpha)
+        sx, sy = s.get_width() / (x1 - x0), s.get_height() / (y1 - y0)
+        pat = cairo.SurfacePattern(s)
+        pat.set_matrix(cairo.Matrix(xx=sx, yy=sy, x0=-x0 * sx, y0=-y0 * sy))
+        pat.set_filter(cairo.FILTER_BILINEAR)
+        ctx.save(); ctx.set_source(pat)
+        if mask is None:
+            ctx.paint_with_alpha(alpha)
+        else:
+            ctx.mask(mask)
         ctx.restore()
 
 _RASTERS = {}
-_KEEP = []
-def raster(name):
-    if name not in _RASTERS:
-        _RASTERS[name] = Raster(name)
-    return _RASTERS[name]
+def raster(name, kind="topo"):
+    if (name, kind) not in _RASTERS:
+        _RASTERS[(name, kind)] = Raster(name, kind)
+    return _RASTERS[(name, kind)]
 
-def draw_terrain(ctx, cam, names=("west", "ncal", "sierra", "svalley"), alpha=1.0, out_scale=1.0):
+def draw_terrain(ctx, cam, names=("west", "ncal", "sierra", "svalley"), alpha=1.0, out_scale=1.0, glow=None):
+    """glow: list of (lon, lat, radius_km, strength): contour lines light up around those points."""
     ctx.set_source_rgba(*hexc(SLATE)); ctx.paint()
+    used = []
     for i, n in enumerate(names):
         r = raster(n)
         if i == 0:
@@ -143,6 +147,18 @@ def draw_terrain(ctx, cam, names=("west", "ncal", "sierra", "svalley"), alpha=1.
         else:  # fade finer rasters in once the camera is zoomed in enough to need them
             a = 1 - smooth(ramp(cam.kmpp, r.native_km * 2.0, r.native_km * 3.2))
         r.draw(ctx, cam, a * alpha, out_scale)
+        used.append((n, a))
+    if glow:
+        n, a = max(used, key=lambda u: (u[1] > 0.5, -raster(u[0]).native_km))
+        g = raster(n, "glow")
+        for lon, lat, rkm, k in glow:
+            if k <= 0.01: continue
+            x, y = cam.xy(lon, lat); R = rkm / cam.kmpp
+            m = cairo.RadialGradient(x, y, 0, x, y, R)
+            m.add_color_stop_rgba(0, 0, 0, 0, 0.55 * k * alpha)
+            m.add_color_stop_rgba(0.45, 0, 0, 0, 0.22 * k * alpha)
+            m.add_color_stop_rgba(1, 0, 0, 0, 0)
+            g.draw(ctx, cam, 1.0, out_scale, mask=m)
     if alpha < 1:
         ctx.set_source_rgba(*hexc(SLATE, 1 - alpha)); ctx.paint()
 
@@ -351,7 +367,65 @@ def trail(ctx, pts, head_frac=1.0, color=EMBER, width=2.4, alpha=1.0, fade_len=6
         hx, hy = pts[-1]
     return hx, hy
 
-def territory(ctx, x, y, r, alpha=1.0, seed=0, color=EMBER, t=0.0):
+_HR = {}
+def _home_range(seed):
+    """Simulated GPS fixes for one pack and kernel-density isopleths (50% core, 95% range),
+    in unit coordinates. This is how home ranges are actually estimated from collar data."""
+    if seed in _HR: return _HR[seed]
+    rng = np.random.default_rng(seed)
+    k = rng.integers(2, 4)
+    cents = rng.normal(0, 0.32, (k, 2)); wts = rng.dirichlet(np.ones(k) * 2)
+    n = 260
+    comp = rng.choice(k, n, p=wts)
+    pts = cents[comp] + rng.normal(0, 1, (n, 2)) * rng.uniform(0.18, 0.3, (k, 2))[comp]
+    g = np.linspace(-1.6, 1.6, 90)
+    X, Y = np.meshgrid(g, g)
+    bw = 0.17
+    Z = np.zeros_like(X)
+    for px, py in pts:
+        Z += np.exp(-((X - px) ** 2 + (Y - py) ** 2) / (2 * bw * bw))
+    Z /= Z.sum()
+    zs = np.sort(Z.ravel())[::-1]; cs = np.cumsum(zs)
+    lev = {q: zs[np.searchsorted(cs, q)] for q in (0.5, 0.95)}
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fig = plt.figure(); cs_ = plt.contour(X, Y, Z, levels=[lev[0.95], lev[0.5]]); plt.close(fig)
+    paths = []
+    for li, segs in enumerate(cs_.allsegs):
+        paths.append([np.asarray(sg) for sg in segs if len(sg) > 3])
+    _HR[seed] = (pts, paths)
+    return _HR[seed]
+
+def territory(ctx, x, y, r, alpha=1.0, seed=0, color=EMBER, t=0.0, fixes=True):
+    """Pack home range: soft fill + 95% / 50% kernel-density isopleths + faint GPS fixes."""
+    if alpha <= 0.003 or r <= 0: return
+    pts, (p95, p50) = _home_range(seed % 997)
+    c = hexc(color)
+    breathe = 1 + 0.02 * math.sin(t * 0.7 + seed)
+    rr = r * breathe
+    g = cairo.RadialGradient(x, y, 0, x, y, rr * 1.2)
+    g.add_color_stop_rgba(0, c[0], c[1], c[2], 0.13 * alpha); g.add_color_stop_rgba(1, c[0], c[1], c[2], 0)
+    for seg in p95:
+        ctx.move_to(x + seg[0][0] * rr, y + seg[0][1] * rr)
+        for px, py in seg[1:]: ctx.line_to(x + px * rr, y + py * rr)
+        ctx.close_path()
+    ctx.set_source(g); ctx.fill_preserve()
+    ctx.set_source_rgba(c[0], c[1], c[2], 0.55 * alpha); ctx.set_line_width(1.1); ctx.stroke()
+    for seg in p50:
+        ctx.move_to(x + seg[0][0] * rr, y + seg[0][1] * rr)
+        for px, py in seg[1:]: ctx.line_to(x + px * rr, y + py * rr)
+        ctx.close_path()
+    ctx.set_source_rgba(c[0], c[1], c[2], 0.10 * alpha); ctx.fill_preserve()
+    ctx.set_source_rgba(c[0], c[1], c[2], 0.8 * alpha); ctx.set_line_width(1.4); ctx.stroke()
+    if fixes and rr > 25:
+        ctx.set_source_rgba(c[0], c[1], c[2], 0.35 * alpha)
+        step = 1 if rr > 70 else 3
+        for px, py in pts[::step]:
+            ctx.rectangle(x + px * rr - 0.8, y + py * rr - 0.8, 1.6, 1.6)
+        ctx.fill()
+
+def territory_blob(ctx, x, y, r, alpha=1.0, seed=0, color=EMBER, t=0.0):
     """Soft ember territory blob: a handful of overlapping radial gradients, gently breathing."""
     if alpha <= 0.003 or r <= 0: return
     rng = np.random.default_rng(seed)
@@ -461,3 +535,26 @@ def path_length_km(ll):
     dlon = np.diff(ll[:, 0]) * 111.32 * np.cos(np.radians(ll[:-1, 1]))
     dlat = np.diff(ll[:, 1]) * 110.57
     return np.concatenate([[0], np.cumsum(np.hypot(dlon, dlat))])
+
+# ------------------------------------------------------------------ 3D terrain layer
+def draw_3d(ctx, cam3, q, exposure=1.25):
+    """Render the oblique terrain at device resolution and paint it. Returns (depth, q) for overlays."""
+    from lib import terrain3d as T3
+    w, h = int(W * q), int(H * q)
+    img, depth, _ = T3.render(cam3, w, h, n_steps=900 if q >= 1 else 520)
+    img = np.clip(img * exposure, 0, 1) ** 0.85
+    bgra = np.zeros((h, w, 4), np.uint8)
+    bgra[..., 0] = (img[..., 2] * 255).astype(np.uint8); bgra[..., 1] = (img[..., 1] * 255).astype(np.uint8)
+    bgra[..., 2] = (img[..., 0] * 255).astype(np.uint8); bgra[..., 3] = 255
+    surf = cairo.ImageSurface.create_for_data(memoryview(bgra), cairo.FORMAT_ARGB32, w, h, w * 4)
+    ctx.save(); ctx.scale(1 / q, 1 / q); ctx.set_source_surface(surf, 0, 0); ctx.paint(); ctx.restore()
+    surf.finish()
+    return depth
+
+def proj3(cam3, depth, q, lon, lat, lift=0.03):
+    """Project lon/lat to logical screen coords; returns x, y, visible mask."""
+    from lib import terrain3d as T3
+    w, h = int(W * q), int(H * q)
+    sx, sy, z = T3.project(cam3, np.atleast_1d(lon), np.atleast_1d(lat), w, h, lift_km=lift)
+    vis = T3.visible(depth, sx, sy, z)
+    return sx / q, sy / q, vis, z

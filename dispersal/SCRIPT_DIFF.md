@@ -5,30 +5,40 @@ Sentence-level diff. `-` = brief, `+` = what renders. Reasons are in FACTS.md.
 ## s1 — Silence
 
 ```diff
-  (unchanged)
+-For almost ninety years, California's wolf map was blank.
++For eighty-seven years, California's wolf map had been blank.
 ```
 
 ## s2 — The walk
 
 ```diff
+-He was the seventh wolf collared in Oregon, so that's what they called him.
 -In the fall of 2011 he did what young males do.
-+In September 2011 he did what young males do.
+-He left.
+-He walked out of his family's mountains looking for a mate and an empty territory, and he kept walking.
 -Four days after Christmas, his collar pinged from California.
 -He wandered the northern counties for months, found nothing, and turned around.
--More than a thousand miles.
-+Three days after Christmas, his collar pinged from California.
-+He wandered the northern counties for more than a year and never found another wolf.
-+In the spring of 2013 he turned around and went back to Oregon.
-+More than a thousand miles just to reach the state line.
++He was the seventh wolf collared in Oregon.
++So:
++OR-7.
++In September 2011, he left home.
++He searched the northern counties for more than a year.
++There were no other wolves to find.
++In the spring of 2013, he went back to Oregon.
+-Nobody waiting at the end of it.
++Nobody waiting at the end.
 ```
 
 ## s3 — Why they walk
 
 ```diff
+-Dispersal is a lottery with terrible odds.
 -Most young wolves that leave never found anything.
 -But the population only ever spreads through the few that do.
-+Many young wolves that leave never find a mate or a territory.
-+But a population only ever spreads through the few that do.
++Dispersal is a lottery.
++In the northern Rockies, about one wolf in ten leaves home each year.
++The average one settles about sixty miles away.
++A population spreads only through the few that make it.
 ```
 
 ## s4 — The lineage
@@ -36,7 +46,7 @@ Sentence-level diff. `-` = brief, `+` = what renders. Reasons are in FACTS.md.
 ```diff
 -He never came back to California.
 +Back in Oregon he found a mate.
-+Their first pups were confirmed in 2014:
++Pups in 2014:
 +the Rogue pack.
 +He never settled in California.
 -His son founded the Lassen pack.
@@ -44,30 +54,30 @@ Sentence-level diff. `-` = brief, `+` = what renders. Reasons are in FACTS.md.
 -A grandchild generation now runs through the northern Sierra.
 -One line made it two hundred miles south, to the far end of the range, and then mange took it.
 -Somewhere further south than any wolf in modern California, one female is still walking.
-+2015:
-+the Shasta pack, California's first in modern times.
-+Within a year it was gone.
-+His son CA08M became the first breeding male of the Lassen pack.
-+A daughter, CA039, became the breeding female of the Whaleback pack.
++His son CA08M founded the Lassen pack.
++His daughter CA039, the Whaleback pack.
 +Not every California wolf is his.
-+Others walked down from Oregon on their own.
-+In 2026, California counted at least 42 pups.
++Others walked in from Oregon on their own.
++By 2026:
++at least 42 pups in one year.
 +A record.
-+One of his descendants made it more than two hundred miles south, to Tulare County:
++One of his descendants made it more than two hundred miles south:
 +the Yowlumni pack.
-+Then mange took it.
-+In February 2026 a young female born in the Sierra Valley crossed into Los Angeles County, the first wolf verified there in modern times.
-+Then she turned around, too.
++In 2025, mange took it.
 ```
 
 ## s5 — The bill
 
 ```diff
+-Not every pack lives on deer.
 -One pack in Sierra Valley, an hour from Tahoe, learned to live on cattle, and the state killed it.
 -A comeback costs something, and somebody gets the bill.
-+In Sierra Valley, north of Truckee, the Beyem Seyo pack learned to live on cattle:
-+seventy losses in one grazing season.
-+In October 2025 the state killed four of them, its first lethal removal of wolves in recent history.
++Sierra Valley, north of Truckee.
++Cattle country.
++One pack learned to live on cattle:
++seventy losses in a single grazing season, despite a strike team that hazed it ninety-five times.
++In October 2025 the state killed four of them.
++A first in modern California.
 +A comeback costs something.
 +Somebody gets the bill.
 ```
@@ -76,26 +86,39 @@ Sentence-level diff. `-` = brief, `+` = what renders. Reasons are in FACTS.md.
 
 ```diff
 -Wolves come back to Yellowstone, elk get scarce and skittish, the trees return, the beavers return, and the rivers themselves change course.
-+Wolves return to Yellowstone in 1995.
-+Elk get scarce and skittish.
-+The trees come back, the beavers come back, and the rivers change course.
+-It's the best story in ecology.
+-The trouble is what the story leaves out.
+-People were hunting elk too.
+-So were cougars and bears.
++Wolves return to Yellowstone.
++The elk decline.
++Trees, beavers, even rivers come back.
++The best story in ecology.
++The elk did decline:
++from about 17,000 in 1995 to under 4,000 by 2013.
++But hunters were taking elk too.
++Cougars and bears were recovering.
 -In some streams, decades of erosion left the willows stranded above the water table, wolves or no wolves.
 -And the famous before-and-after pictures were taken where things got better.
 -A twenty-year experiment in Yellowstone concluded the cascade had been badly oversold.
 -The fight is still going on in the journals.
-+Along some streams the willows were stranded above the water table.
-+Without beaver dams they stayed short, wolves or no wolves.
-+The famous aspen numbers came from measuring the tallest young trees in each stand.
-+Measured at random, the recovery was real, but smaller.
-+A twenty-year field experiment found the cascade weak, and the fight is still going on in the journals.
+-Wolves changed Yellowstone.
 -How much, nobody can cleanly say, because there was one park, one reintroduction, and a dozen things moving at the same time.
-+How much, nobody can cleanly say:
-+one park, one reintroduction, a dozen things moving at once.
++One park.
++One reintroduction.
++Everything changing at once.
++Along some streams, willows were stranded above the water table.
++Without beaver dams they stayed short.
++The famous aspen numbers measured the tallest young trees.
++Sampled at random, the recovery was real, but smaller.
++A twenty-year experiment found the cascade weak.
++The argument is still running in the journals.
 ```
 
 ## s7 — The experiment nobody designed
 
 ```diff
+-Yellowstone was one event.
 -The Sierra is turning into dozens:
 -pack after pack, drainage after drainage, arriving in different years.
 -That's the kind of variation you'd want if you were trying to find out what wolves actually do to a landscape.
@@ -104,12 +127,11 @@ Sentence-level diff. `-` = brief, `+` = what renders. Reasons are in FACTS.md.
 -But it's a lot better than one park and a good story.
 -The wolves are running the experiment for us.
 -The question is whether anyone's set up the measurements.
-+The northern Sierra and southern Cascades are turning into a dozen, and counting.
-+Pack after pack, drainage after drainage, arriving in different years.
-+That's the variation you'd want if you were trying to learn what wolves actually do to a landscape.
-+It isn't clean.
-+Wolves choose where they settle, and they settle where the deer are.
-+But it's better than one park and a good story.
++California isn't one event.
++It's more than a dozen packs, arriving in different years.
++Compare drainages with wolves to drainages without, and you partly measure where wolves chose to live.
++Compare each drainage before and after its wolves arrive, against drainages still waiting, and much of that bias drops out.
++But only if someone measured before the wolves got there.
 +The wolves are running the experiment.
-+The question is whether anyone has set up the measurements.
++The question is whether anyone is taking the measurements.
 ```

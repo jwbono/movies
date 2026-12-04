@@ -12,7 +12,7 @@ def run(script, quality):
     raw = open(os.path.join(ROOT, "script", "scenes.yaml")).read() + open(os.path.join(ROOT, "FACTS.md")).read()
     res.append(("No ⟦verify⟧ markers remain", "⟦verify" not in raw, ""))
     # approximate tags: every scene that draws reconstructed geography must call approx_tag
-    need = {"s2", "s4", "s5", "s7"}
+    need = {"s0", "s2", "s4", "s5", "s5b", "s7"}
     have = {s for s in need if "approx_tag(" in open(os.path.join(ROOT, "scenes", s + ".py")).read()}
     res.append(("'Approximate' tag wherever geography is reconstructed", have == need, f"scenes with tag: {sorted(have)}"))
     # minimum text size: hook the font setter and render one frame every 2 s of the film

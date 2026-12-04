@@ -1,5 +1,6 @@
 """Scene 6 — The story everyone tells. A: the seductive cascade over a Yellowstone topo.
-B: rewind; confounders arrive; the tallest-tree sampling problem; a toy model run twice."""
+B: rewind; the real elk and wolf counts; confounders; stream hydrology; the tallest-tree sampling
+problem; the journals."""
 from lib.core import *
 
 LAMAR = (-110.24, 44.92)     # Crystal Creek acclimation pen area, Lamar Valley (approximate)
@@ -7,27 +8,11 @@ NODES = [("WOLVES", "▲"), ("ELK", "▼"), ("ASPEN & WILLOW", "▲"), ("BEAVERS
 CONF = ["Human hunting, north of the park", "Cougars", "Grizzly bears", "Drought"]
 
 
-def toy_model():
-    yrs = np.linspace(1995, 2020, 251); dt_ = yrs[1] - yrs[0]
-    W = 1 / (1 + np.exp(-(yrs - 2000) / 1.6))                  # wolves (index)
-    drought = 0.5 + 0.5 * np.sin((yrs - 1999) / 3.0) ** 2        # toy
-    hunt = np.clip(1 - (yrs - 1995) / 18, 0.15, 1)               # harvest declines over time (toy)
-    big = 0.35 + 0.65 / (1 + np.exp(-(yrs - 2001) / 2.5))        # bears & cougars (toy)
-    # Story B: the total extra mortality split among causes
-    mB = 0.10 * W + 0.085 * hunt + 0.045 * big + 0.03 * drought * big
-    # Story A: identical total, all of it credited to wolves
-    mA = mB.copy()
-    def run(m):
-        E = np.zeros_like(yrs); E[0] = 1.0
-        for i in range(1, len(yrs)):
-            e = E[i - 1]
-            E[i] = e + dt_ * (0.16 * e * (1 - e / 1.05) - m[i - 1] * e)
-        return E
-    EA, EB = run(mA), run(mB)
-    asp = 1 / (1 + np.exp((EA - 0.55) / 0.08))
-    shares = np.array([np.mean(0.10 * W), np.mean(0.085 * hunt), np.mean(0.045 * big * 0.55), np.mean(0.045 * big * 0.45), np.mean(0.03 * drought * big)])
-    shares = shares / shares.sum()
-    return yrs, EA, EB, asp, shares
+# Northern Yellowstone elk counts [F29]; open markers = approximate figures from secondary sources
+ELK = [(1994, 19045, 1), (1995, 17000, 0), (1998, 12000, 0), (2003, 10000, 0), (2013, 3915, 1),
+       (2015, 4800, 0), (2017, 5349, 1), (2018, 7579, 1), (2019, 5800, 0)]
+# Wolves inside the park [F29]
+WOLF = [(2003, 174), (2020, 123), (2024, 108)]
 
 
 def setup(sc):
@@ -40,9 +25,8 @@ def setup(sc):
     # aspen stands for the sampling grid: 8 stands x 26 saplings, heights in metres (illustrative)
     stands = [np.sort(rng.lognormal(mean=0.05, sigma=0.55, size=26))[rng.permutation(26)] for _ in range(8)]
     pick_rand = [rng.choice(26, 5, replace=False) for _ in range(8)]
-    yrs, EA, EB, asp, shares = toy_model()
     return {"cam": Cam(-110.05, 44.66, 0.102, lat_ref=44.6), "aspen": aspen, "aspen_t": aspen_t, "elk": elk,
-            "wolves": wolves, "stands": stands, "rand": pick_rand, "toy": (yrs, EA, EB, asp, shares)}
+            "wolves": wolves, "stands": stands, "rand": pick_rand}
 
 
 def anim_time(t, b):
@@ -75,6 +59,65 @@ def arrow(ctx, x0, y0, x1, y1, prog, a, color=EMBER, width=2.2):
         for s in (1, -1):
             ctx.move_to(x1p, y1p); ctx.line_to(x1p - 14 * math.cos(ang + s * 0.42), y1p - 14 * math.sin(ang + s * 0.42))
         ctx.stroke()
+
+
+def chart(ctx, t, b, alpha):
+    x0, x1, y0, y1 = 170, 1150, 690, 260
+    X = lambda yr: x0 + (yr - 1993) / (2025 - 1993) * (x1 - x0)
+    YE = lambda n: y0 - n / 20000 * (y0 - y1)
+    YW = lambda n: y0 - n / 200 * (y0 - y1)
+    ctx.set_source_rgba(*hexc("#0A0D11", 0.55 * alpha)); rounded(ctx, x0 - 120, y1 - 110, x1 - x0 + 250, y0 - y1 + 200, 10); ctx.fill()
+    text(ctx, "NORTHERN YELLOWSTONE", x0 - 90, y1 - 60, 28, MUTED, alpha, MONO, track=2)
+    ctx.set_source_rgba(*hexc(CONTOUR, alpha)); ctx.set_line_width(1.2)
+    ctx.move_to(x0, y1); ctx.line_to(x0, y0); ctx.line_to(x1, y0); ctx.stroke()
+    for n in (0, 10000, 20000):
+        text(ctx, f"{n // 1000}k" if n else "0", x0 - 14, YE(n) + 10, 28, BONE, alpha * 0.8, MONO, anchor="r")
+    for yr in (1995, 2005, 2015, 2025):
+        text(ctx, str(yr), X(yr), y0 + 38, 28, MUTED, alpha, MONO, anchor="c")
+    # 1995-97 releases
+    ra = alpha * smooth(ramp(t, b["data0"] + 0.5, b["data0"] + 1.5))
+    ctx.set_source_rgba(*hexc(EMBER, 0.12 * ra)); ctx.rectangle(X(1995), y1, X(1997) - X(1995), y0 - y1); ctx.fill()
+    text(ctx, "41 wolves released, 1995–97", X(1995) + 8, y1 - 16, 28, EMBER, ra, SANS_L)
+    pr = ease(t, b["data0"] + 1.0, b["data0"] + 6.0)
+    xe = lerp(X(1994), X(2019), pr)
+    pts = [(X(y), YE(n), exact) for y, n, exact in ELK]
+    ctx.set_source_rgba(*hexc(BONE, 0.9 * alpha)); ctx.set_line_width(2.6)
+    ctx.move_to(pts[0][0], pts[0][1])
+    for (xa, ya, _), (xb, yb, _) in zip(pts, pts[1:]):
+        if xe <= xa: break
+        u = clamp((xe - xa) / (xb - xa)); ctx.line_to(lerp(xa, xb, u), lerp(ya, yb, u))
+    ctx.stroke()
+    for (y, n, exact), (x, yy, _) in zip(ELK, pts):
+        if x > xe + 1: continue
+        ctx.set_source_rgba(*hexc(BONE, alpha)); ctx.new_sub_path(); ctx.arc(x, yy, 6, 0, 6.283)
+        if exact: ctx.fill()
+        else: ctx.set_line_width(2); ctx.stroke()
+        if y in (1995, 2013):
+            text(ctx, f"{n:,}" if exact else f"~{n:,}", x + (14 if y == 1995 else 0), yy - (20 if y == 1995 else -44), 30, BONE, alpha, MONO, anchor="l" if y == 1995 else "c")
+    text(ctx, "elk counted", X(2019) + 16, YE(5800) + 8, 28, BONE, alpha * smooth(ramp(pr, 0.95, 1)), SANS_L)
+    # wolves in the park (right axis)
+    wa = alpha * smooth(ramp(t, b["data0"] + 6.0, b["data0"] + 7.0))
+    if wa > 0.01:
+        for n in (0, 100, 200):
+            text(ctx, str(n), x1 + 14, YW(n) + 10, 28, EMBER, wa * 0.8, MONO)
+        wp = [(X(y), YW(n)) for y, n in WOLF]
+        ctx.set_source_rgba(*hexc(EMBER, 0.75 * wa)); ctx.set_line_width(2); ctx.set_dash([4, 6])
+        ctx.move_to(*wp[0])
+        for p in wp[1:]: ctx.line_to(*p)
+        ctx.stroke(); ctx.set_dash([])
+        for (y, n), (x, yy) in zip(WOLF, wp):
+            glow_dot(ctx, x, yy, 5, alpha=wa, halo=3)
+            text(ctx, str(n), x, yy - 18, 28, EMBER, wa, MONO, anchor="c")
+        text(ctx, "wolves in the park", X(2006.5), YW(174) - 4, 28, EMBER, wa, SANS_L)
+    # the harvest annotation, once the confounders arrive
+    ha = alpha * smooth(ramp(t, b["conf0"] + 0.3, b["conf0"] + 1.2))
+    if ha > 0.01:
+        x = X(1997.5)
+        ctx.set_source_rgba(*hexc(CONFLICT, 0.8 * ha)); ctx.set_line_width(1.5); ctx.set_dash([3, 5])
+        ctx.move_to(x, YE(13500)); ctx.line_to(x, y0); ctx.stroke(); ctx.set_dash([])
+        text(ctx, "~3,300 elk shot by", x + 12, YE(4300), 28, CONFLICT, ha, SANS_L)
+        text(ctx, "hunters in one winter", x + 12, YE(2500), 28, CONFLICT, ha, SANS_L)
+    text(ctx, "filled: count  ·  open: approximate", x0, y0 + 80, 28, MUTED, alpha * 0.8, SANS_L)
 
 
 def draw_map(ctx, t, ta, rw, sc, st, q, dim):
@@ -142,11 +185,8 @@ def draw_map(ctx, t, ta, rw, sc, st, q, dim):
 def frame(ctx, t, sc, st, q):
     b = sc["beats"]
     ta, rw = anim_time(t, b)
-    dim = 0.55 * smooth(ramp(t, b["conf0"] - 1, b["conf0"] + 1)) + 0.4 * smooth(ramp(t, b["aspen0"] - 1, b["aspen0"]))
-    if t < b["sim0"] + 1:
-        draw_map(ctx, t, ta, rw, sc, st, q, min(dim, 0.95))
-    else:
-        ctx.set_source_rgba(*hexc(SLATE)); ctx.paint()
+    dim = 0.72 * smooth(ramp(t, b["data0"] - 0.5, b["data0"] + 1)) + 0.23 * smooth(ramp(t, b["aspen0"] - 1, b["aspen0"]))
+    draw_map(ctx, t, ta, rw, sc, st, q, min(dim, 0.95))
     # --- the chain (part A), and its rewind
     xA, ys = 1540, [190, 330, 470, 610, 750]
     chain_out = 1 - smooth(ramp(t, b["conf0"] - 0.5, b["conf0"] + 0.8))
@@ -162,30 +202,25 @@ def frame(ctx, t, sc, st, q):
             ctx.set_source_rgba(*hexc(INK, 0.05)); ctx.rectangle(0, y, W, 3); ctx.fill()
         text(ctx, "◀◀", W - 120, 160, 44, INK, 0.8, SANS)
 
-    # --- part B: confounders into ELK, hydrology into willow
-    bA = smooth(ramp(t, b["conf0"] - 0.3, b["conf0"] + 0.8)) * (1 - smooth(ramp(t, b["aspen0"] - 0.8, b["aspen0"])))
+    # --- part B: the real counts, then the confounders
+    bA = smooth(ramp(t, b["data0"], b["data0"] + 1.0)) * (1 - smooth(ramp(t, b["aspen0"] - 0.8, b["aspen0"])))
     if bA > 0.01:
-        ex, ey = 1260, 330
-        node(ctx, ex, 180, "WOLVES", "▲", bA, w=300)
-        node(ctx, ex, ey, "ELK", "▼", bA, w=300)
-        node(ctx, ex, 560, "ASPEN & WILLOW", "?", bA, acolor=ASPEN, w=380)
-        arrow(ctx, ex, 210, ex, ey - 38, 1.0, 0.8 * bA)
-        arrow(ctx, ex, ey + 30, ex, 520, 1.0, 0.8 * bA, color=ASPEN)
+        chart(ctx, t, b, bA)
         for i, c in enumerate(CONF):
-            ti = b["conf0"] + 4.5 + i * 1.6
+            ti = b["conf0"] + 0.5 + i * 1.4
             a = smooth(ramp(t, ti, ti + 0.6)) * bA
-            cy = 210 + i * 70
-            text(ctx, c, 820, cy + 10, 30, BONE, a, SANS_L, anchor="r")
-            arrow(ctx, 840, cy, ex - 155, ey + (cy - ey) * 0.25, smooth(ramp(t, ti + 0.2, ti + 0.9)), 0.75 * a, color=BONE, width=1.8)
+            cy = 300 + i * 66
+            ctx.set_source_rgba(*hexc("#0A0D11", 0.7 * a)); rounded(ctx, 1290, cy - 34, 520, 54, 8); ctx.fill()
+            ctx.set_source_rgba(*hexc(BONE, 0.6 * a)); ctx.arc(1314, cy - 7, 5, 0, 6.283); ctx.fill()
+            text(ctx, c, 1336, cy + 3, 30, BONE, a, SANS_L)
+        ex = 1290
         # hydrology
         ha = smooth(ramp(t, b["hydro"], b["hydro"] + 0.8)) * bA
-        text(ctx, "Stream incision:", 820, 640, 30, BONE, ha, SANS_L, anchor="r")
-        text(ctx, "water table out of reach", 820, 678, 30, BONE, ha, SANS_L, anchor="r")
-        arrow(ctx, 840, 650, ex - 195, 575, smooth(ramp(t, b["hydro"] + 0.3, b["hydro"] + 1.0)), 0.75 * ha, color=BONE, width=1.8)
+        text(ctx, "+ streams cut down below the willows' roots", 1290, 580, 30, BONE, ha, SANS_L)
         # cross-section inset
         ia = smooth(ramp(t, b["hydro"] + 1.0, b["hydro"] + 2.0)) * bA
         if ia > 0.01:
-            x0, y0 = 1500, 470
+            x0, y0 = 1370, 600
             ctx.set_source_rgba(*hexc("#0A0D11", 0.75 * ia)); rounded(ctx, x0, y0, 360, 250, 8); ctx.fill()
             ctx.set_source_rgba(*hexc(BONE, 0.8 * ia)); ctx.set_line_width(2)
             ctx.move_to(x0 + 20, y0 + 110); ctx.line_to(x0 + 140, y0 + 110); ctx.line_to(x0 + 160, y0 + 190)
@@ -204,7 +239,7 @@ def frame(ctx, t, sc, st, q):
             text(ctx, "after Marshall, Hobbs & Cooper 2013", x0 + 180, y0 + 240, 28, MUTED, ia * 0.9, SANS_L, anchor="c")
 
     # --- aspen sampling grid
-    gA = smooth(ramp(t, b["aspen0"], b["aspen0"] + 1.0)) * (1 - smooth(ramp(t, b["sim0"] - 0.6, b["sim0"] + 0.2)))
+    gA = smooth(ramp(t, b["aspen0"], b["aspen0"] + 1.0)) * (1 - smooth(ramp(t, b["journal"] - 0.6, b["journal"] + 0.2)))
     if gA > 0.01:
         rnd = smooth(ramp(t, b["aspen_rand"], b["aspen_rand"] + 1.0))
         tall_m, rand_m = [], []
@@ -233,47 +268,22 @@ def frame(ctx, t, sc, st, q):
         text(ctx, f"mean {rm:.1f} m", 760, 200, 32, BONE, gA * rnd, MONO)
         text(ctx, "illustrative · after Brice, Larsen & MacNulty 2022", W - 64, 150, 28, MUTED, gA * 0.9, SANS_L, anchor="r")
 
-    # --- toy model, run twice
-    sA = smooth(ramp(t, b["sim0"], b["sim0"] + 1.0))
-    if sA > 0.01:
-        yrs, EA, EB, asp, shares = st["toy"]
-        prog = ease(t, b["sim0"] + 0.8, b["sim0"] + 8)
-        for pi, (title, E, credit) in enumerate((("Run A · wolves alone", EA, [1, 0, 0, 0, 0]),
-                                                  ("Run B · wolves + hunting + cougars + bears + drought", EB, list(shares)))):
-            x0, y0, pw, ph = 110 + pi * 900, 320, 790, 270
-            text(ctx, title, x0, y0 - 60, 30, INK, sA, SANS)
-            ctx.set_source_rgba(*hexc(CONTOUR, sA)); ctx.set_line_width(1.2)
-            ctx.move_to(x0, y0); ctx.line_to(x0, y0 + ph); ctx.line_to(x0 + pw, y0 + ph); ctx.stroke()
-            for yy, lab in ((1995, "1995"), (2020, "2020")):
-                text(ctx, lab, x0 + (yy - 1995) / 25 * pw, y0 + ph + 36, 28, MUTED, sA, MONO, anchor="c")
-            k = max(2, int(prog * len(yrs)))
-            for series, col, nm in ((E, BONE, "elk"), (asp, ASPEN, "young aspen")):
-                pts = [(x0 + (yrs[i] - 1995) / 25 * pw, y0 + ph - series[i] / 1.1 * ph) for i in range(k)]
-                ctx.set_source_rgba(*hexc(col, sA)); ctx.set_line_width(3)
-                ctx.move_to(*pts[0])
-                for p in pts[1:]: ctx.line_to(*p)
-                ctx.stroke()
-                if prog > 0.98:
-                    text(ctx, nm, pts[-1][0] - 10, pts[-1][1] - 14, 28, col, sA, SANS_L, anchor="r")
-            # credit bar
-            ca = smooth(ramp(t, b["sim0"] + 8.5, b["sim0"] + 9.5)) * sA
-            if ca > 0.01:
-                text(ctx, "credit for the elk decline", x0, y0 + ph + 92, 28, MUTED, ca, SANS_L)
-                cols = [EMBER, CONFLICT, "#8C7A9B", "#7C8B6A", "#5C8FB0"]
-                names = ["wolves", "hunting", "cougars", "bears", "drought"]
-                xx = x0
-                for c, s, nm in zip(cols, credit, names):
-                    wdt = pw * s
-                    if wdt <= 0: continue
-                    ctx.set_source_rgba(*hexc(c, 0.85 * ca)); ctx.rectangle(xx, y0 + ph + 110, wdt - 2, 26); ctx.fill()
-                    if wdt > 90:
-                        text(ctx, nm, xx + 6, y0 + ph + 170, 28, c, ca, SANS_L)
-                    xx += wdt
-        text(ctx, "toy model · same curves, different causes", W / 2, 150, 30, MUTED, sA, SANS_L, anchor="c")
-        ja = fade(t, b["journal"], b["journal"] + 9, 0.8, 1.0)
-        text(ctx, "Hobbs et al. 2024 · 20-year experiment: weak cascade", W / 2, 196, 28, INK, ja, MONO, anchor="c")
-        text(ctx, "2025 comment (Utah State, Colorado State): the '1,500%' willow claim is an artifact of method",
-             W / 2, 236, 28, INK, ja * smooth(ramp(t, b["journal"] + 1.5, b["journal"] + 2.3)), MONO, anchor="c")
+    # --- the journals
+    jA = fade(t, b["journal"], sc["duration"], 0.8, 1.0)
+    if jA > 0.01:
+        chips = [("Hobbs et al. 2024", "20-year experiment: cascade weak"),
+                 ("Ripple et al. 2025", "willow crown volume up ~1,500%"),
+                 ("MacNulty et al. 2025, comment", "that number is an artifact of method")]
+        for i, (h1, h2) in enumerate(chips):
+            ti = b["journal"] + 0.3 + i * 1.6
+            a = smooth(ramp(t, ti, ti + 0.6)) * jA
+            x0, y0 = 120 + i * 580, 380
+            ctx.set_source_rgba(*hexc("#0A0D11", 0.82 * a)); rounded(ctx, x0, y0, 540, 170, 10); ctx.fill()
+            ctx.set_source_rgba(*hexc(ASPEN if i == 1 else BONE, 0.5 * a)); ctx.set_line_width(1.3); rounded(ctx, x0, y0, 540, 170, 10); ctx.stroke()
+            text(ctx, h1, x0 + 26, y0 + 58, 28, MUTED, a, MONO)
+            for k, ln in enumerate(wrap(ctx, h2, 30, 470, SANS)):
+                text(ctx, ln, x0 + 26, y0 + 108 + k * 38, 30, INK, a, SANS)
+            if i: arrow(ctx, x0 - 34, y0 + 85, x0 - 6, y0 + 85, 1.0, 0.6 * a, color=MUTED, width=1.6)
     vignette(ctx)
     draw_captions(ctx, sc["captions"], t)
 
