@@ -1,0 +1,6 @@
+data/raw/
+cache/
+out/
+music/*.wav
+audio/
+__pycache__/

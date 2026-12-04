@@ -1,0 +1,120 @@
+{
+ "rows": [
+  {
+   "year": 1938,
+   "party": "D",
+   "change": -72
+  },
+  {
+   "year": 1942,
+   "party": "D",
+   "change": -45
+  },
+  {
+   "year": 1946,
+   "party": "D",
+   "change": -55
+  },
+  {
+   "year": 1950,
+   "party": "D",
+   "change": -29
+  },
+  {
+   "year": 1954,
+   "party": "R",
+   "change": -18
+  },
+  {
+   "year": 1958,
+   "party": "R",
+   "change": -48
+  },
+  {
+   "year": 1962,
+   "party": "D",
+   "change": -4
+  },
+  {
+   "year": 1966,
+   "party": "D",
+   "change": -47
+  },
+  {
+   "year": 1970,
+   "party": "R",
+   "change": -12
+  },
+  {
+   "year": 1974,
+   "party": "R",
+   "change": -48
+  },
+  {
+   "year": 1978,
+   "party": "D",
+   "change": -15
+  },
+  {
+   "year": 1982,
+   "party": "R",
+   "change": -26
+  },
+  {
+   "year": 1986,
+   "party": "R",
+   "change": -5
+  },
+  {
+   "year": 1990,
+   "party": "R",
+   "change": -8
+  },
+  {
+   "year": 1994,
+   "party": "D",
+   "change": -52
+  },
+  {
+   "year": 1998,
+   "party": "D",
+   "change": 5
+  },
+  {
+   "year": 2002,
+   "party": "R",
+   "change": 8
+  },
+  {
+   "year": 2006,
+   "party": "R",
+   "change": -30
+  },
+  {
+   "year": 2010,
+   "party": "D",
+   "change": -63
+  },
+  {
+   "year": 2014,
+   "party": "D",
+   "change": -13
+  },
+  {
+   "year": 2018,
+   "party": "R",
+   "change": -40
+  },
+  {
+   "year": 2022,
+   "party": "D",
+   "change": -9
+  },
+  {
+   "year": 2026,
+   "party": "R",
+   "change": -45
+  }
+ ],
+ "note": "1938-2022: Brookings Vital Statistics on Congress Table 2-4 (sources differ by 1-2 seats in some years); 2026 provisional (AP, Nov 30 2026)."
+}
