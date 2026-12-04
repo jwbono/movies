@@ -1,0 +1,6 @@
+data/raw/
+terrain/
+out/
+music/*.wav
+audio/
+__pycache__/
