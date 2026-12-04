@@ -12,7 +12,7 @@ python build.py facts                     # checks [F#] coverage, writes SCRIPT_
 python build.py tts --candidates          # 3 voices on the cold open (needs ELEVENLABS_API_KEY)
 ELEVENLABS_VOICE_ID=... python build.py tts   # per-scene narration, re-times captions and scene lengths
 python build.py music                     # synthesized score -> music/score.wav
-python build.py render --quality low      # 960×540 render (upscaled to 1080p in the file)
+python build.py render --quality low      # 960×540 preview
 python build.py contact                   # contact sheet
 python build.py mux --quality low         # out/belief_weather_low.mp4 + out/belief_weather.srt
 python build.py render --quality high && python build.py mux --quality high && python build.py qa --quality high

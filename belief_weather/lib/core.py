@@ -295,7 +295,7 @@ TAG_COL = {"DATA": "#9FD4A3", "MODEL": "#B9A6FF"}
 
 def tag(ctx, kind, evidence=None, note=None, alpha=1.0):
     """Bottom-left evidence tag. kind: DATA or MODEL; evidence: EXPERIMENT / SURVEY / TIME SERIES / ..."""
-    if alpha <= 0.003: return
+    alpha = 0.4 + 0.6 * clamp(alpha)      # never fully off: every shot carries its tag
     _TAGS_DRAWN.append((kind, evidence))
     x, y = 64, H - 64
     font(ctx, 28, MONO)

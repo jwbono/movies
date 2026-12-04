@@ -77,10 +77,14 @@ def frame(ctx, t, sc, st, scale):
             ctx.set_source_rgba(*hexc(INK, 0.85 * aA)); ctx.rectangle(bx + bw * share_r, by, bw * (1 - share_r), 20); ctx.fill()
             text(ctx, "100% replacement" if share_r else "100% changed minds", bx + bw / 2, by + 60, 28, MUTED, aA, SANS_L, anchor="c")
         text(ctx, "brighter dots = younger cohorts", W / 2, 120, 28, MUTED, aA * 0.9, SANS_L, anchor="c")
-        tag(ctx, "MODEL", "ILLUSTRATION", "two ways to move a mean", alpha=aA)
+
     aB = smooth(ramp(t, T_B0, T_B0 + 1.5)) * (1 - ease(t, 58.0, 60.0))
     if aB > 0:
         part_b(ctx, t, sc, st, aB)
+
+    if t < 26.25:
+        tag(ctx, "MODEL", "ILLUSTRATION", "two ways to move a mean", alpha=aA)
+    else:
         tag(ctx, "DATA", "SURVEY", "GSS cross-sections 1972–2024 + Gallup", alpha=aB)
     clock(ctx, t, "GENERATIONS", counter=None, prev_unit="DECADES", switch=(0.3, 1.6))
     captions(ctx, sc, t)

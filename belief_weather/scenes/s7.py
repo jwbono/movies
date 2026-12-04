@@ -122,7 +122,7 @@ def frame(ctx, t, sc, st, scale):
         cite(ctx, sc["screen"][3], ha)
     clock(ctx, t, "NOW", counter="2026", prev_unit="MILLENNIA", switch=(0.3, 1.6))
     if va > 0.05 or ha > 0.05:
-        tag(ctx, "DATA", "EXPERIMENT", "effect sizes as reported", alpha=max(va, ha))
+        tag(ctx, "DATA", "EXPERIMENT", None, alpha=max(va, ha))
     else:
         tag(ctx, "MODEL", "COUPLING", "illustration: one node linked to many", alpha=fade(t, 0.8, 64, 0.6, 1.5))
     captions(ctx, sc, t)

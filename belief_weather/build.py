@@ -151,10 +151,10 @@ def cmd_contact(a):
     tiles = []
     for sc in script["scenes"]:
         for t in CONTACT.get(sc["id"], [sc["duration"] / 2]):
-            surf = draw_frame(sc, float(t), 0.25)
+            surf = draw_frame(sc, float(t), 0.5)
             p = os.path.join(OUT, f"_c.png"); surf.write_to_png(p)
             tiles.append((f"{sc['id']} @ {t}s · {sc['name']}", Image.open(p).convert("RGB")))
-    cols = 3; tw, th = 480, 270
+    cols = 3; tw, th = 640, 360
     rows = math.ceil(len(tiles) / cols)
     sheet = Image.new("RGB", (cols * tw + (cols + 1) * 12, rows * (th + 30) + 12), (10, 12, 16))
     d = ImageDraw.Draw(sheet)
@@ -162,7 +162,7 @@ def cmd_contact(a):
     except Exception: f = None
     for i, (lab, im) in enumerate(tiles):
         x = 12 + (i % cols) * (tw + 12); y = 12 + (i // cols) * (th + 30)
-        sheet.paste(im, (x, y + 24)); d.text((x, y + 4), lab, fill=(242, 209, 107), font=f)
+        sheet.paste(im.resize((tw, th), Image.LANCZOS), (x, y + 24)); d.text((x, y + 4), lab, fill=(242, 209, 107), font=f)
     p = os.path.join(OUT, "contact_sheet.png"); sheet.save(p); print(p)
     os.remove(os.path.join(OUT, "_c.png"))
 

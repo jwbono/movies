@@ -98,7 +98,7 @@ def bars(ctx, t, st, a):
     la = a * smooth(ramp(t, T_BARS0 + 22 * BAR_DT + 0.4, T_BARS0 + 22 * BAR_DT + 1.2))
     i = len(m) - 1
     text(ctx, "2026: ≈ −45", x0 + i * bw + bw * 0.5, zero - m[-1]["change"] * sc_ + 46, 30, CORAL, la, MONO, anchor="r")
-    text(ctx, "provisional (AP count, Nov 30 2026); both chambers flipped", x0 + cw, y0 + ch + 56, 28, CORAL, la * 0.9, SANS_L, anchor="r")
+    text(ctx, "2026 provisional (AP count, Nov 30 2026); both chambers flipped", x0, y0 + ch + 100, 28, CORAL, la * 0.9, SANS_L)
 
 
 def frame(ctx, t, sc, st, scale):
