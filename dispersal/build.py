@@ -63,7 +63,35 @@ def draw_frame(sc, t, scale):
     mod, st = scene_mod(sc)
     mod.frame(ctx, t, sc, st, scale)
     surf.flush()
+    post(surf, t)
     return surf
+
+
+_GRAIN = {}
+def post(surf, t):
+    """Bloom on the bright warm pixels (ember glow), plus fine film grain."""
+    import numpy as np
+    from scipy import ndimage
+    h, w = surf.get_height(), surf.get_width()
+    a = np.ndarray((h, surf.get_stride() // 4, 4), np.uint8, buffer=surf.get_data())[:, :w, :3]
+    f = a.astype(np.float32)
+    k = 4
+    small = f[: h // k * k, : w // k * k].reshape(h // k, k, w // k, k, 3).mean((1, 3))
+    lum = small.max(-1)
+    bright = small * np.clip((lum - 140) / 80, 0, 1)[..., None]
+    sig = 7 * w / 1920 * 4 / k
+    blur = np.stack([ndimage.gaussian_filter(bright[..., c], sig) for c in range(3)], -1)
+    blur2 = np.stack([ndimage.gaussian_filter(bright[..., c], sig * 3.5) for c in range(3)], -1)
+    glow = ndimage.zoom(blur * 0.9 + blur2 * 0.7, (h / blur.shape[0], w / blur.shape[1], 1), order=1)
+    f[: glow.shape[0], : glow.shape[1]] += glow[:h, :w]
+    key = (h, w)
+    if key not in _GRAIN:
+        rng = np.random.default_rng(0)
+        _GRAIN[key] = [rng.normal(0, 2.6, (h, w)).astype(np.float32) for _ in range(6)]
+    g = _GRAIN[key][int(t * 30) % 6]
+    f += g[..., None]
+    a[:] = np.clip(f, 0, 255).astype(np.uint8)
+    surf.mark_dirty()
 
 
 def _render_chunk(args):
@@ -126,7 +154,7 @@ def cmd_still(a):
 def cmd_contact(a):
     from PIL import Image, ImageDraw
     script = load_script()
-    picks = {"s1": 14, "s2": 33, "s3": 16, "s4": 44, "s5": 12, "s6": 9, "s7": 18, "end": 8}
+    picks = {"s0": 15.5, "s1": 14, "s2": 22, "s3": 16, "s4": 33, "s5": 12, "s5b": 23, "s6": 35, "s7": 27, "end": 8}
     if a.times:
         for kv in a.times.split(","):
             k, v = kv.split("="); picks[k] = float(v)

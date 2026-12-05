@@ -103,6 +103,24 @@ def frame(ctx, t, sc, st, q):
             x, y = cam.xy(*county_center("06", name))
             text(ctx, name.upper(), x, y + 10, 28, INK, 0.8 * a, SANS, anchor="c", track=3)
 
+    # how far a typical disperser goes: ~98 km straight-line for males [F26]
+    cA = fade(t, b["compare"], b["cross"] + 1.0, 1.0, 1.5)
+    if cA > 0.01:
+        R = 98 / cam.kmpp * smooth(ramp(t, b["compare"], b["compare"] + 1.2))
+        ctx.set_source_rgba(*hexc(BONE, 0.10 * cA)); ctx.new_sub_path(); ctx.arc(ix, iy, R, 0, 6.283); ctx.fill()
+        ctx.set_source_rgba(*hexc(BONE, 0.7 * cA)); ctx.set_line_width(1.6); ctx.set_dash([6, 6])
+        ctx.new_sub_path(); ctx.arc(ix, iy, R, 0, 6.283); ctx.stroke(); ctx.set_dash([])
+        text(ctx, "a typical disperser", ix + R + 20, iy - 12, 28, BONE, cA, SANS_L)
+        text(ctx, "settles ~60 mi away", ix + R + 20, iy + 24, 28, BONE, cA, SANS_L)
+        k = int(po * (len(st["o"]) - 1)); hl = st["o"][k]
+        km = math.hypot((hl[0] - WD.IMNAHA[0]) * 111.32 * math.cos(math.radians(44)), (hl[1] - WD.IMNAHA[1]) * 110.57)
+        hx, hy = cam.xy(*hl)
+        sa = cA * smooth(ramp(t, b["compare"] + 1.5, b["compare"] + 2.5))
+        ctx.set_source_rgba(*hexc(EMBER, 0.7 * sa)); ctx.set_line_width(1.4); ctx.set_dash([3, 6])
+        ctx.move_to(ix, iy); ctx.line_to(hx, hy); ctx.stroke(); ctx.set_dash([])
+        text(ctx, f"{km / 1.609:,.0f} mi", (ix + hx) / 2 + 14, (iy + hy) / 2 - 18, 30, EMBER, sa, MONO, glow=EMBER)
+        text(ctx, "straight line from home", (ix + hx) / 2 + 14, (iy + hy) / 2 + 16, 28, MUTED, sa, SANS_L)
+
     # the track
     head = None
     if t >= b["leave"] - 0.5:

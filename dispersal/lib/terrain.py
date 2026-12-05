@@ -37,8 +37,8 @@ def bake(name):
     el = np.where(land, e, 0)
     hs = hillshade(el, lat_mid, (m["lon1"] - m["lon0"]) / W, (m["lat1"] - m["lat0"]) / H)
     # night topo: shade modulates a narrow band around the base color
-    shade = (hs - 0.55) * 0.10
-    hi = np.clip(el / 4000.0, 0, 1) * 0.018
+    shade = (hs - 0.55) * 0.16
+    hi = np.clip(el / 4000.0, 0, 1) * 0.03
     rgb = BASE[None, None, :] + (shade + hi)[..., None] * np.array([0.85, 0.95, 1.15])[None, None, :]
     rgb = np.where(land[..., None], rgb, BASE * 0.82)
     rgb = np.clip(rgb, 0, 1)
@@ -67,6 +67,16 @@ def bake(name):
         alpha = (a * 255).astype(np.uint8)
     out = np.dstack([img, alpha])
     Image.fromarray(out, "RGBA").save(os.path.join(TERR, f"topo_{name}.png"))
+    # contour-only layer, used to make the terrain 'light up' around a moving wolf
+    fig = plt.figure(figsize=(W / dpi, H / dpi), dpi=dpi)
+    ax = fig.add_axes([0, 0, 1, 1]); ax.axis("off"); fig.patch.set_alpha(0)
+    ax.contour(np.where(land, e, -1), levels=levels, colors="#FFB27A", linewidths=lw * 1.5, antialiased=True)
+    ax.set_xlim(-0.5, W - 0.5); ax.set_ylim(H - 0.5, -0.5)
+    fig.canvas.draw()
+    g = np.asarray(fig.canvas.buffer_rgba()).copy()
+    plt.close(fig)
+    g[..., 3] = (g[..., 3].astype(np.float32) * (alpha.astype(np.float32) / 255)).astype(np.uint8)
+    Image.fromarray(g, "RGBA").save(os.path.join(TERR, f"glow_{name}.png"))
     print("baked", name, out.shape)
 
 

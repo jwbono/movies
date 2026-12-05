@@ -35,12 +35,18 @@ Status key: ✅ confirmed as written · ✏️ script line changed to match the 
 | F23 | Hobbs et al. 2024 (*Ecological Monographs*): 20-year exclosure × simulated-dam experiment; weak cascade effects; ecosystem settled into an alternative state. **Brief said "badly oversold" — not the authors' wording; changed to "found the cascade weak".** | ✏️ | https://esajournals.onlinelibrary.wiley.com/doi/10.1002/ecm.1598 ; CSU release — https://warnercnr.source.colostate.edu/apex-predators-not-quick-fix-for-restoring-ecosystems/ |
 | F24 | 2025 comment (MacNulty, Utah State, with Colorado State co-authors) in *Global Ecology and Conservation*: Ripple et al. 2025's ~1,500% willow crown-volume increase is an artifact of the regression method; debate ongoing | ✅ | https://www.researchgate.net/publication/394047261 ; Phys.org — https://phys.org/news/2025-10-strong-yellowstone-trophic-cascade-wolf.html |
 | F25 | "Turning into a dozen, and counting": 14 pack settlement events mapped 2015–2026 (12 packs at the spring 2026 peak). Drainage assignment per pack is approximate (county-level placement, not watershed polygons). | ⚠️ | Derived from F9–F18 |
+| F26 | "About one wolf in ten leaves home each year. The average one settles about sixty miles away." Jimenez et al. 2017 (*J. Wildl. Manage.* 81:581–592), 1,800+ collared wolves in the northern Rockies: ~10% disperse per year; mean straight-line dispersal 98.1 km (males) / 87.7 km (females) ≈ 55–61 mi; 3.4% went >300 km. Scene 2's dashed ring uses 98 km. | ✅ | TWS summary — https://wildlife.org/jwm-study-dispersal-spreads-wolves-throughout-the-west/ ; paper — https://doi.org/10.1002/jwmg.21238 (via https://zendy.io/title/10.1002/jwmg.21238) |
+| F27 | California year-end minimum wolf counts: 1 (2015), 50 (2024, 7 packs), 55 (2025). Only these three verified points are plotted; the line between them is dashed, not data. | ✅ | CDFW 2025 annual report — https://nrm.dfg.ca.gov/FileHandler.ashx?DocumentID=245250 ; CDFW ten-year report — https://nrm.dfg.ca.gov/FileHandler.ashx?DocumentID=233008 |
+| F28 | Sierra Valley strike team hazed the Beyem Seyo pack 95 times (over 114 days, 18,000+ staff hours) before the October 2025 removal. | ✅ ⚠️ | CDFW news — https://wildlife.ca.gov/News/Archive/cdfw-wolf-management-action-in-sierra-valley ; Mountain Messenger — https://www.themountainmessenger.org/article/fish-and-wildlife-lethally-removes-sierra-valley-problem-wolves (figures via secondary coverage) |
+| F29 | Northern Yellowstone elk: 19,045 (Jan 1994); ~17,000 (1995); ~12,000 (1998, after a winter hunter harvest of ~3,320); ~10,000 (c. 2003); 3,915 (2013); ~4,800 (2015); 5,349 (2017); 7,579 (2018); ~5,800 (2019). Wolves in the park: 41 released 1995–97; peak 174 (2003); ~123 (2020); 108 (Dec 2024). Chart marks approximate values with open circles. | ✅ ⚠️ | NPS elk book — https://www.nps.gov/yell/learn/nature/upload/ELK-BOOK-FOR-WEB_accessible.pdf ; NPS 2024 Wolf, Cougar & Elk report — https://www.nps.gov/yell/learn/nature/upload/2024-YELL-Wolf-Cougar-and-Elk-Report.pdf ; MacNulty et al. 2016 (F20) ; KULR 2019 — https://www.kulr8.com/news/2019-late-winter-survey-of-northern-yellowstone-elk/article_edc063f6-5741-11e9-b864-238780e8c01f.html ; National Parks Traveler 2018 — https://www.nationalparkstraveler.org/2018/02/northern-yellowstone-elk-herd-growing-numbers |
+| F30 | Methods claim: with staggered arrival, comparing each unit before vs. after treatment against not-yet-treated units removes time-invariant differences (where wolves chose to settle) that bias a with-vs-without comparison; it needs pre-arrival measurements. Scene 7's numbers come from a labeled, seeded simulation (`scenes/s7.py`: 30 drainages, true effect 1.00 → naive 1.71, staggered 0.95). | ✅ | Standard difference-in-differences / event-study logic (e.g., Callaway & Sant'Anna 2021, *J. Econometrics* 225:200–230; Goodman-Bacon 2021, same issue) |
 
 ## Approximate geography (on screen with an "≈ APPROXIMATE" tag)
 - OR-7 route: hand-placed waypoints through the counties named by CDFW/ODFW, smoothed. Not GPS.
 - Pack positions: placed inside the counties/areas CDFW names for each pack.
-- BEY03F path: through the counties named in press reports; exact route not public.
-- Scene 3 simulation, Scene 5 cattle grid arrangement, Scene 6 aspen stands and toy model, Scene 7 prey glyphs: illustrative and labeled as such.
+- BEY03F path (Scene 5b, Scene 7 ending): through the counties named in press reports; exact route not public. The 3D Los Angeles County line is the Census county boundary.
+- Scene 3 simulation, Scene 5 cattle grid arrangement, Scene 6 aspen stands, Scene 7 drainage simulation: illustrative and labeled as such.
+- Scene 2 straight-line miles are computed from the approximate waypoints.
 
 ## Data inputs
 - Elevation: AWS Terrain Tiles (terrarium), which mosaic SRTM and USGS 3DEP/NED — https://registry.opendata.aws/terrain-tiles/
@@ -57,7 +63,10 @@ Status key: ✅ confirmed as written · ✏️ script line changed to match the 
 - Marshall, Hobbs & Cooper 2013, Proc. R. Soc. B 280
 - Brice, Larsen & MacNulty 2022, Ecology Letters 25
 - Hobbs et al. 2024, Ecological Monographs
-- MacNulty et al. 2025, comment on Ripple et al. 2025, Global Ecology and Conservation
+- Ripple et al. 2025; MacNulty et al. 2025, comment, Global Ecology and Conservation
+- Jimenez et al. 2017, Journal of Wildlife Management 81
+- NPS, Yellowstone Wolf, Cougar & Elk Report 2024; Northern Yellowstone elk book
+- CDFW Gray Wolf annual report 2025
 - Press: ABC7, Yale e360, Porterville Recorder, LA Times, Reuters
 - Elevation: AWS Terrain Tiles (SRTM, USGS 3DEP) · Natural Earth · US Census
 <!-- /endcard -->

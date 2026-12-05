@@ -5,6 +5,7 @@ picture uses (script/scenes.yaml), so music and picture can't drift apart.
   wind    filtered noise with gusts (Scene 1)
   plucks  Karplus-Strong; Scene 2 one note per 100 miles walked; Scene 4 counterpoint as packs appear
   swell   lush A-major pads (6A), then detuned and thinned as the confounders arrive (6B)
+  ping    collar telemetry chirp, every ~2 s while a collared wolf is being tracked (S0, S2, S5b, S7)
   silence under the state-line pulse (S2) and the empty valley (S5)
 """
 import os
@@ -86,6 +87,17 @@ def place(buf, x, t, gain=1.0):
     buf[i:j] += gain * x[: j - i]
 
 
+def chirp():
+    """Collar telemetry ping: a short bright sine with a falling pitch and two echoes."""
+    n = int(0.9 * SR); t = np.arange(n) / SR
+    f = 2650 * (1 - 0.06 * np.clip(t / 0.09, 0, 1))
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.035) * (t < 0.12)
+    out = x.copy()
+    for d, g in ((0.21, 0.35), (0.42, 0.12)):
+        k = int(d * SR); out[k:] += g * x[: n - k]
+    return out.astype(np.float32)
+
+
 def wind(n, seed=1):
     rng = np.random.default_rng(seed)
     w = rng.normal(0, 1, n).astype(np.float32)
@@ -115,16 +127,20 @@ def build(script):
         starts[sc["id"]] = total; scs[sc["id"]] = sc; total += sc["duration"]
     n = int(total * SR) + SR
     S = lambda sid, key: starts[sid] + scs[sid]["beats"][key]
-    s2, s4, s5, s6, s7 = (starts[k] for k in ("s2", "s4", "s5", "s6", "s7"))
+    s0, s2, s4, s5, s5b, s6, s7 = (starts[k] for k in ("s0", "s2", "s4", "s5", "s5b", "s6", "s7"))
     end = starts["end"]
 
     # ---------- drone envelope (silences are hard requirements)
-    dpts = [(0, 0), (S("s2", "leave") - 3, 0), (S("s2", "leave") + 4, 0.55),
+    dpts = [(0, 0), (s0 + 2, 0.0), (s0 + 6, 0.3), (S("s0", "cross") - 0.3, 0.3), (S("s0", "cross"), 0.08),
+            (S("s0", "title") - 0.5, 0.15), (S("s0", "title") + 1.5, 0.5), (starts["s1"] - 0.5, 0.2), (starts["s1"] + 2, 0.0),
+            (S("s2", "leave") - 3, 0), (S("s2", "leave") + 4, 0.55),
             (S("s2", "cross") - 0.4, 0.55), (S("s2", "cross"), 0.0), (S("s2", "pulse_end"), 0.0),
             (S("s2", "pulse_end") + 2.5, 0.5), (starts["s3"], 0.45), (s4, 0.5), (S("s4", "yow_off"), 0.6),
             (S("s4", "yow_off") + 4, 0.35), (s5, 0.45), (S("s5", "empty") - 2.5, 0.4), (S("s5", "empty"), 0.0),
-            (s6 - 0.01, 0.0), (s6 + 0.5, 0.0), (S("s6", "aspen0"), 0.0), (S("s6", "sim0") - 2, 0.0),
-            (S("s6", "sim0") + 3, 0.35), (s7, 0.4), (S("s7", "south"), 0.35), (end, 0.4), (end + 8, 0.25), (total, 0.0)]
+            (s5b - 0.01, 0.0), (s5b + 3, 0.3), (S("s5b", "la") - 0.3, 0.35), (S("s5b", "la"), 0.1),
+            (S("s5b", "turn"), 0.1), (S("s5b", "turn") + 3, 0.3), (s6 - 1, 0.2), (s6 + 0.5, 0.0),
+            (S("s6", "journal") - 2, 0.0), (S("s6", "journal") + 3, 0.35), (s7, 0.4), (S("s7", "south"), 0.35),
+            (end, 0.4), (end + 8, 0.25), (total, 0.0)]
     denv = smooth_env(env_points(n, dpts), 0.2) * 0.22
     music = additive(n, midi(A2), denv * 0.5, seed=1) + additive(n, midi(E3), denv * 0.22, seed=2, vib=0.0032)
     music += additive(n, midi(A3), denv * 0.08, seed=3, partials=8)
@@ -135,7 +151,7 @@ def build(script):
     music += signal.lfilter(b, a, bn).astype(np.float32) * denv * 0.01
 
     # ---------- wind (Scene 1, thinning into Scene 2)
-    wenv = smooth_env(env_points(n, [(0, 0), (1.5, 0.5), (starts["s2"] - 2, 0.55), (starts["s2"] + 6, 0.12),
+    wenv = smooth_env(env_points(n, [(0, 0), (s0 + 2, 0.18), (starts["s1"], 0.22), (starts["s1"] + 1.5, 0.5), (starts["s2"] - 2, 0.55), (starts["s2"] + 6, 0.12),
                                       (S("s2", "cross"), 0.1), (S("s2", "pulse_end"), 0.1), (starts["s3"], 0.0), (total, 0)]), 0.3)
     music += wind(n) * wenv * 0.6
 
@@ -179,10 +195,15 @@ def build(script):
     # a slow descending line under mange, then the lone walker
     for j, nt in enumerate([A4, G4, E4, D4]):
         place(music, pluck_c(nt, 40 + j), s4 + b4["yow_off"] + j * 0.9, 0.35)
-    for j, nt in enumerate([E4, D4, C4, B4 - 12, A3]):
-        place(music, pluck_c(nt, 50 + j), s4 + b4["bey"] + 1 + j * 2.1, 0.4)
+
+    # ---------- Scene 5b: her walk south, the county line, the turn
+    b5 = scs["s5b"]["beats"]
+    for j, nt in enumerate([E4, D4, C4, B4 - 12, A3, G4 - 12, A3]):
+        place(music, pluck_c(nt, 50 + j), s5b + 2.5 + j * 2.7, 0.4)
     for j, nt in enumerate([A3, C4, E4]):
-        place(music, pluck_c(nt, 60 + j), s4 + b4["la"] + j * 0.5, 0.5)
+        place(music, pluck_c(nt, 60 + j), s5b + b5["la"] + j * 0.5, 0.5)
+    for j, nt in enumerate([E4, G4, A4, D5]):
+        place(music, pluck_c(nt, 64 + j), s5b + b5["turn"] + 0.5 + j * 1.3, 0.4)
 
     # ---------- Scene 6A: the lush major swell; 6B: detuned and thinned
     b6 = scs["s6"]["beats"]
@@ -202,14 +223,14 @@ def build(script):
             for dt_ in (-7, 0, 7):
                 swell[i0:i1] += additive(i1 - i0, midi(nt), ee, partials=9, bright=1.4, detune=slide[i0:i1] + dt_, seed=ci * 31 + vi * 3 + dt_ + 10, vib=0.002)
     # 6B: the same A-major chord, thinning and drifting out of tune as each confounder lands
-    conf_times = [b6["conf0"] + 4.5 + i * 1.6 for i in range(4)] + [b6["hydro"]]
+    conf_times = [b6["conf0"] + 0.5 + i * 1.4 for i in range(4)] + [b6["hydro"]]
     notes = [A3, 61, E4, A4, 73]
     for vi, nt in enumerate(notes):
         drop = conf_times[min(vi, 4)] + 1.5
         e = smooth_env(env_points(n, [(s6 + b6["rewind1"] + 0.5, 0), (s6 + b6["conf0"] + 1, 0.55), (s6 + drop, 0.5),
-                                      (s6 + drop + 2.5, 0.0 if vi < 4 else 0.25), (s6 + b6["sim0"], 0.0), (total, 0)]), 0.2)
-        drift = np.clip((t6 - b6["conf0"]) / (b6["sim0"] - b6["conf0"]), 0, 1) * (vi - 2) * 22
-        i0, i1 = int((s6 + b6["rewind1"]) * SR), int((s6 + b6["sim0"] + 0.5) * SR)
+                                      (s6 + drop + 2.5, 0.0 if vi < 4 else 0.25), (s6 + b6["aspen0"], 0.0), (total, 0)]), 0.2)
+        drift = np.clip((t6 - b6["conf0"]) / (b6["aspen0"] - b6["conf0"]), 0, 1) * (vi - 2) * 22
+        i0, i1 = int((s6 + b6["rewind1"]) * SR), int((s6 + b6["aspen0"] + 0.5) * SR)
         swell[i0:i1] += additive(i1 - i0, midi(nt), e[i0:i1] * 0.06, partials=7, bright=1.6, detune=drift[i0:i1], seed=200 + vi, vib=0.004)
     music += swell
 
@@ -221,8 +242,21 @@ def build(script):
         place(music, pluck_c(nt, 80 + j), s7 + b7["south"] + 2 + j * 2.6, 0.45)
     place(music, pluck_c(A3, 99), end + 0.4, 0.4)
 
+    # ---------- collar pings: tracked wolves only
+    ping = chirp()
+    windows = [(s0 + 1.5, S("s0", "title") + 2.0, 2.0), (S("s2", "leave"), S("s2", "home") + 1, 2.2),
+               (s5b + 0.8, starts["s6"] - 1.0, 2.0), (S("s7", "south"), end - 1.0, 2.6)]
+    for t0, t1, per in windows:
+        tt = t0
+        while tt < t1:
+            g = 0.16 * min(1.0, (tt - t0) / 2 + 0.4) * min(1.0, (t1 - tt) / 3 + 0.2)
+            place(music, ping, tt, g)
+            tt += per
+    place(music, ping, S("s0", "cross"), 0.3)          # the ping from California
+    place(music, ping, S("s5b", "la"), 0.3)
+
     # enforce silences exactly (nothing rings through them)
-    for t0, t1 in ((S("s2", "cross") + 0.15, S("s2", "pulse_end") - 0.2), (S("s5", "empty") + 0.4, s6 - 0.05)):
+    for t0, t1 in ((S("s2", "cross") + 0.15, S("s2", "pulse_end") - 0.2), (S("s5", "empty") + 0.4, s5b - 0.05)):
         i0, i1 = int(t0 * SR), int(t1 * SR)
         g = np.ones(n, np.float32)
         r = int(0.35 * SR)
@@ -231,7 +265,7 @@ def build(script):
         g[i1:i1 + r] = np.linspace(0, 1, r)
         music *= g
     wet = reverb(music)
-    for t0, t1 in ((S("s2", "cross") + 0.15, S("s2", "pulse_end") - 0.2), (S("s5", "empty") + 0.4, s6 - 0.05)):
+    for t0, t1 in ((S("s2", "cross") + 0.15, S("s2", "pulse_end") - 0.2), (S("s5", "empty") + 0.4, s5b - 0.05)):
         i0, i1 = int(t0 * SR), int(t1 * SR)
         fade = np.linspace(1, 0, int(0.8 * SR)).astype(np.float32)
         wet[i0:i0 + len(fade)] *= fade
