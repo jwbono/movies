@@ -77,3 +77,9 @@ search-engine excerpts of the primary pages, plus secondary coverage where marke
   - s4 DW-NOMINATE dim-2 SD
 
   The other cues are scripted to scene constants.
+- **Narration engine.** ElevenLabs is wired up (`lib/tts.py`), but no key was available. The free
+  fallback is Kokoro-82M (Apache-2.0 open weights, run locally via `kokoro-onnx`), selected
+  automatically when `ELEVENLABS_API_KEY` is unset. Kokoro returns no timestamps, so each caption
+  line is synthesized on its own and captions sit at exact sample offsets.
+  - Candidates: `python build.py tts --candidates`
+  - Full run: `KOKORO_VOICE=<voice> python build.py tts`

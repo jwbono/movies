@@ -9,6 +9,11 @@
 Audio length drives scene timing: each scene lasts at least as long as its voice-over plus 2.5 s
 (build.py load_script), and the narration track is placed using those stretched durations.
 Responses are cached by text hash, so a re-run only pays for lines that changed.
+
+Free fallback, TTS_ENGINE=kokoro (the default when no ElevenLabs key is set): Kokoro-82M (Apache-2.0,
+open weights) run locally through kokoro-onnx. Model files are downloaded to cache/kokoro/ from the
+kokoro-onnx GitHub release. Kokoro returns no timestamps, so each caption line is synthesized
+separately and placed with a fixed pause: caption times are exact sample offsets.
 """
 import base64, hashlib, json, os, subprocess, sys, urllib.request
 
@@ -88,13 +93,94 @@ def scenes(script):
         files[sc["id"]] = (off, mp3)
         print(f"{sc['id']}: {en[-1]:5.1f}s of voice, scene {sc['duration']}s")
     json.dump(timing, open(os.path.join(ROOT, "script", "caption_timing.json"), "w"), indent=1)
+    _assemble(files)
+
+
+# ---------------------------------------------------------------- Kokoro (free, local)
+K_DIR = os.path.join(ROOT, "cache", "kokoro")
+K_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
+K_CANDIDATES = ["am_michael", "bm_george", "af_heart"]
+K_SR, GAP = 24000, 0.45
+_K = None
+
+
+def _kokoro():
+    global _K
+    if _K is None:
+        os.makedirs(K_DIR, exist_ok=True)
+        for f in ("kokoro-v1.0.onnx", "voices-v1.0.bin"):
+            if not os.path.exists(os.path.join(K_DIR, f)):
+                subprocess.run(["curl", "-sSL", "-o", os.path.join(K_DIR, f), K_URL + f], check=True)
+        from kokoro_onnx import Kokoro
+        _K = Kokoro(os.path.join(K_DIR, "kokoro-v1.0.onnx"), os.path.join(K_DIR, "voices-v1.0.bin"))
+    return _K
+
+
+def _k_say(text, voice, speed):
+    import numpy as np
+    a, sr = _kokoro().create(text, voice=voice, speed=speed, lang="en-gb" if voice[0] == "b" else "en-us")
+    assert sr == K_SR
+    a = np.asarray(a, np.float32)
+    nz = np.flatnonzero(np.abs(a) > 0.01)              # trim edge silence so timings are tight
+    return a[max(0, nz[0] - 240): nz[-1] + 480] if len(nz) else a
+
+
+K_SPEED = {"am_michael": 0.85, "bm_george": 0.91, "af_heart": 0.79}   # each tuned to ~140 wpm incl. pauses
+
+
+def _k_speed(voice):
+    return float(os.environ.get("KOKORO_SPEED") or K_SPEED.get(voice, 0.9))
+
+
+def _wav(path, a):
+    import numpy as np
+    from scipy.io import wavfile
+    wavfile.write(path, K_SR, (np.clip(a, -1, 1) * 32767).astype(np.int16))
+
+
+def k_candidates(script):
+    import numpy as np
+    d = os.path.join(ROOT, "audio", "candidates"); os.makedirs(d, exist_ok=True)
+    lines = script["scenes"][0]["vo"]; words = sum(len(l.split()) for l in lines)
+    for v in os.environ.get("KOKORO_CANDIDATES", ",".join(K_CANDIDATES)).split(","):
+        parts = []
+        for l in lines:
+            parts += [_k_say(l, v, _k_speed(v)), np.zeros(int(GAP * K_SR), np.float32)]
+        a = np.concatenate(parts); p = os.path.join(d, f"kokoro_{v}.wav"); _wav(p, a)
+        print(f"{p}: {len(a) / K_SR:.1f}s, {words / (len(a) / K_SR) * 60:.0f} wpm")
+
+
+def k_scenes(script):
+    import numpy as np
+    voice = os.environ.get("KOKORO_VOICE") or sys.exit("set KOKORO_VOICE (pick one from --candidates)")
+    d = os.path.join(ROOT, "audio"); os.makedirs(d, exist_ok=True)
+    timing, files = {}, {}
+    for sc in script["scenes"]:
+        if not sc["vo"]: continue
+        parts, caps, t = [], [], sc["vo_start"]
+        for l in sc["vo"]:
+            a = _k_say(l, voice, _k_speed(voice))
+            caps.append({"t0": round(t, 3), "t1": round(t + len(a) / K_SR + 0.3, 3), "text": l})
+            parts += [a, np.zeros(int(GAP * K_SR), np.float32)]
+            t += len(a) / K_SR + GAP
+        for x, y in zip(caps, caps[1:]):
+            x["t1"] = min(x["t1"], y["t0"] - 0.02)
+        p = os.path.join(d, f"{sc['id']}.wav"); _wav(p, np.concatenate(parts))
+        timing[sc["id"]] = {"captions": caps, "vo_end": round(t - GAP, 3), "engine": f"kokoro:{voice}"}
+        files[sc["id"]] = (sc["vo_start"], p)
+        print(f"{sc['id']}: {t - GAP - sc['vo_start']:5.1f}s of voice, scene {sc['duration']}s")
+    json.dump(timing, open(os.path.join(ROOT, "script", "caption_timing.json"), "w"), indent=1)
+    _assemble(files)
+
+
+def _assemble(files):
     import build
     script = build.load_script()                    # durations now stretched to fit the voice
     starts, total = build.scene_starts(script)
     inputs, filt = [], []
-    for i, (sid, (off, mp3)) in enumerate(files.items()):
+    for i, (sid, (off, f)) in enumerate(files.items()):
         ms = int((starts[sid] + off) * 1000)
-        inputs += ["-i", mp3]; filt.append(f"[{i}:a]aresample=48000,adelay={ms}|{ms}[a{i}]")
+        inputs += ["-i", f]; filt.append(f"[{i}:a]aresample=48000,adelay={ms}|{ms}[a{i}]")
     filt.append("".join(f"[a{i}]" for i in range(len(files))) + f"amix=inputs={len(files)}:normalize=0[n]")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", ";".join(filt), "-map", "[n]",
                     "-ar", "48000", "-ac", "2", "-t", f"{total:.3f}", os.path.join(ROOT, "audio", "narration.wav")], check=True)
@@ -102,4 +188,8 @@ def scenes(script):
 
 
 def run(script, candidates=False):
-    (globals()["candidates"] if candidates else scenes)(script)
+    eng = os.environ.get("TTS_ENGINE") or ("elevenlabs" if os.environ.get("ELEVENLABS_API_KEY") else "kokoro")
+    if eng == "kokoro":
+        (k_candidates if candidates else k_scenes)(script)
+    else:
+        (globals()["candidates"] if candidates else scenes)(script)
