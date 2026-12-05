@@ -53,8 +53,24 @@ def run(script, quality):
     got = [int(h) * 3600 + int(m) * 60 + int(s) + int(ms) / 1000 for h, m, s, ms in re.findall(r"(\d\d):(\d\d):(\d\d),(\d\d\d) -->", srt)]
     err = max((abs(a - b) for a, b in zip(got, exp)), default=9)
     voiced = all(sc.get("timed_by") == "voice" for sc in script["scenes"] if sc["vo"])
-    res.append(("Captions within ±0.3 s of the voice", len(got) == len(exp) and err <= 0.3 and voiced,
-                f"{len(got)} cues, max offset {err:.3f}s; " + ("timed from ElevenLabs alignment" if voiced else "NO VOICE YET: cues are estimates at 140 wpm")))
+    # measure, don't assume: find each cue's actual voice onset in audio/narration.wav
+    from scipy.io import wavfile
+    on_err = []
+    wp = os.path.join(ROOT, "audio", "narration.wav")
+    if voiced and os.path.exists(wp):
+        sr, x = wavfile.read(wp); x = np.abs(x.astype(np.float32).mean(1) if x.ndim > 1 else x.astype(np.float32))
+        hop = int(sr * 0.01); env = np.convolve(x, np.ones(hop) / hop, "same")[::hop]
+        thr = 0.02 * env.max()
+        for e in exp:
+            loud = env > thr        # onset = first silence->speech edge (>= 0.15 s of quiet before it) near the cue
+            edges = [i for i in range(max(15, int((e - 0.6) * 100)), int((e + 0.6) * 100))
+                     if i < len(loud) and loud[i] and not loud[i - 15:i].any()]
+            on_err.append(min((abs(i / 100 - e) for i in edges), default=9.0))
+    eng = json.load(open(os.path.join(ROOT, "script", "caption_timing.json"))).get("s0", {}).get("engine", "ElevenLabs") if voiced else ""
+    ok = len(got) == len(exp) and err <= 0.3 and voiced and bool(on_err) and max(on_err) <= 0.3
+    res.append(("Captions within ±0.3 s of the voice", ok,
+                f"{len(got)} cues; SRT vs script {err:.3f}s; caption start vs measured voice onset: max {max(on_err or [9]):.2f}s, "
+                f"mean {np.mean(on_err or [9]):.2f}s ({eng})" if voiced else "NO VOICE YET: cues are estimates at 140 wpm"))
     # 6. runtime, loudness, format
     out = os.path.join(ROOT, "out", f"belief_weather_{quality}.mp4")
     dur = float(_probe(out, "-show_entries", "format=duration", "-of", "csv=p=0") or 0)

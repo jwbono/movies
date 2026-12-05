@@ -83,3 +83,6 @@ search-engine excerpts of the primary pages, plus secondary coverage where marke
   line is synthesized on its own and captions sit at exact sample offsets.
   - Candidates: `python build.py tts --candidates`
   - Full run: `KOKORO_VOICE=<voice> python build.py tts`
+  - Narration is paced uniformly, so `vo_at` in `scenes.yaml` holds chosen lines back until their
+    picture beat arrives (s1–s4, s6).
+  - QA measures caption sync against voice onsets detected in `audio/narration.wav`.
