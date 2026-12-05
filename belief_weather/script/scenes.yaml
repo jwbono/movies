@@ -1,6 +1,6 @@
 # BELIEF WEATHER: source of truth for narration, on-screen claims and scene timing.
 # Narration: `vo` is a list of caption-sized lines. Until `build.py tts` has run, captions are timed
-# from `vo_start` at an estimated 140 wpm; after it, script/caption_timing.json (from ElevenLabs
+# from `vo_start` (lines held back to `vo_at` where given) at an estimated 140 wpm; after it, script/caption_timing.json (from ElevenLabs
 # character alignment) replaces the estimate and scene durations stretch to fit the voice.
 # Every factual line carries a [F#] tag resolved in FACTS.md. `screen` = on-screen claims, same rule.
 
@@ -28,6 +28,7 @@ scenes:
     unit: HOURS
     duration: 60
     vo_start: 4.0
+    vo_at: {4: 31.5}   # earliest start (s) for these line indices, to meet the picture
     vo:
       - "Zoom into one person and the point is really a network."
       - "Beliefs prop each other up, and some contradict each other."
@@ -43,6 +44,7 @@ scenes:
     unit: WEEKS
     duration: 75
     vo_start: 2.5
+    vo_at: {4: 34.5}   # earliest start (s) for these line indices, to meet the picture
     vo:
       - "Between people, beliefs behave less like opinions and more like conventions."
       - "In one experiment, groups of about twenty people had settled on a shared name for something."   # [F2]
@@ -63,6 +65,7 @@ scenes:
     unit: YEARS
     duration: 60
     vo_start: 2.5
+    vo_at: {4: 29.5}   # earliest start (s) for these line indices, to meet the picture
     vo:
       - "At the scale of election cycles, the dominant force is negative feedback."
       - "Political scientists call it the thermostat: when government moves one way, the public leans the other."   # [F4]
@@ -81,6 +84,7 @@ scenes:
     unit: DECADES
     duration: 70
     vo_start: 2.0
+    vo_at: {4: 33.5}   # earliest start (s) for these line indices, to meet the picture
     vo:
       - "Zoom out to decades, and something stranger happens."
       - "Map every member of the House by how they vote, and for much of the twentieth century you need two dimensions:"   # [F7]
@@ -116,6 +120,7 @@ scenes:
     unit: MILLENNIA
     duration: 60
     vo_start: 3.0
+    vo_at: {4: 31.0}   # earliest start (s) for these line indices, to meet the picture
     vo:
       - "At the scale of civilizations, the data gets thin."
       - "One ambitious project coded ten thousand years of human societies to ask whether belief in moralizing gods drove the rise of complex states, or followed it."   # [F14]

@@ -38,7 +38,8 @@ def load_script():
             sc["timed_by"] = "voice"
             continue
         t, caps = sc["vo_start"], []
-        for line in sc["vo"]:
+        for li, line in enumerate(sc["vo"]):
+            t = max(t, (sc.get("vo_at") or {}).get(li, 0))
             d = len(line.split()) * sec_per_word + 0.25
             caps.append({"t0": round(t, 3), "t1": round(t + d, 3), "text": line})
             t += d + 0.45

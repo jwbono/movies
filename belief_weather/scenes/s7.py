@@ -6,7 +6,7 @@ import math
 import numpy as np
 from lib.core import *
 
-T_NODE, T_FIL, T_VEC, T_PERS, T_HACK, T_END0, T_Q, T_OUT = 3.0, 5.0, 14.0, 22.0, 30.0, 43.0, 53.0, 61.5
+T_NODE, T_FIL, T_VEC, T_PERS, T_HACK, T_END0, T_Q, T_OUT = 3.0, 5.0, 14.0, 24.0, 30.0, 43.0, 53.0, 61.5
 GX, GY = W / 2, H / 2 + 20
 
 

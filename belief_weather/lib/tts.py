@@ -158,7 +158,10 @@ def k_scenes(script):
     for sc in script["scenes"]:
         if not sc["vo"]: continue
         parts, caps, t = [], [], sc["vo_start"]
-        for l in sc["vo"]:
+        for li, l in enumerate(sc["vo"]):
+            hold = (sc.get("vo_at") or {}).get(li, 0) - t          # hold this line back to meet the picture
+            if hold > 0:
+                parts.append(np.zeros(int(hold * K_SR), np.float32)); t += hold
             a = _k_say(l, voice, _k_speed(voice))
             caps.append({"t0": round(t, 3), "t1": round(t + len(a) / K_SR + 0.3, 3), "text": l})
             parts += [a, np.zeros(int(GAP * K_SR), np.float32)]
