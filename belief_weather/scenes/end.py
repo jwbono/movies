@@ -5,7 +5,7 @@ SOURCES = [
     "Dalege, Galesic & Olsson, Psych. Review 2025 · Centola et al., Science 2018 · Kuran, Public Choice 1989",
     "Wlezien, AJPS 1995 · Brookings Vital Statistics on Congress · AP (2026, provisional)",
     "Voteview DW-NOMINATE (Lewis, Poole, Rosenthal et al.) · General Social Survey 1972–2024 (NORC)",
-    "DellaPosta, ASR 2020 · Kiley & Vaisey, ASR 2020 · Restrepo & Vaisey 2021 · Rosenfeld, Socius 2017 · Gallup",
+    "DellaPosta, ASR 2020 · Kiley & Vaisey, ASR 2020 · Restrepo Ochoa & Vaisey 2024 · Rosenfeld, Socius 2017 · Gallup",
     "Seshat (Whitehouse et al., Nature 2019, retracted 2021) · Beheim et al., Nature 2021",
     "Lin et al., Nature 2025 · Hackenburg et al., Science 2025 · full list: FACTS.md",
 ]
