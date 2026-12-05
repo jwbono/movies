@@ -1,0 +1,167 @@
+# BELIEF WEATHER: source of truth for narration, on-screen claims and scene timing.
+# Narration: `vo` is a list of caption-sized lines. Until `build.py tts` has run, captions are timed
+# from `vo_start` (lines held back to `vo_at` where given) at an estimated 140 wpm; after it, script/caption_timing.json (from ElevenLabs
+# character alignment) replaces the estimate and scene durations stretch to fit the voice.
+# Every factual line carries a [F#] tag resolved in FACTS.md. `screen` = on-screen claims, same rule.
+
+title: Belief Weather
+fps: 30
+size: [1920, 1080]
+wpm: 140
+
+scenes:
+  - id: s0
+    name: Cold open
+    unit: "—"
+    duration: 40
+    vo_start: 6.0
+    vo:
+      - "Every person carries a position in a space nobody can see."
+      - "Billions of points, each nudged by what it hears and what it fears."
+      - "From far enough away, the motion looks like weather."
+      - "Fronts, eddies, storms that come from nowhere."
+      - "The question is whether any of it is predictable."
+    screen: []
+
+  - id: s1
+    name: Inside one head
+    unit: HOURS
+    duration: 60
+    vo_start: 4.0
+    vo_at: {4: 31.5}   # earliest start (s) for these line indices, to meet the picture
+    vo:
+      - "Zoom into one person and the point is really a network."
+      - "Beliefs prop each other up, and some contradict each other."
+      - "One recent theory treats this like physics: contradiction is energy, and attention is temperature."   # [F1]
+      - "When you're not paying attention, the network freezes, and even inconsistent beliefs stay put."
+      - "Make someone think hard about a topic and the network heats up, and it can settle somewhere new."
+      - "Its authors tested it against two large surveys. This animation is the model, not anyone's actual head."   # [F1]
+    screen:
+      - "Networks of Beliefs theory · Dalege, Galesic & Olsson, Psychological Review (2025)"   # [F1]
+
+  - id: s2
+    name: Between heads
+    unit: WEEKS
+    duration: 75
+    vo_start: 2.5
+    vo_at: {4: 34.5}   # earliest start (s) for these line indices, to meet the picture
+    vo:
+      - "Between people, beliefs behave less like opinions and more like conventions."
+      - "In one experiment, groups of about twenty people had settled on a shared name for something."   # [F2]
+      - "Researchers planted a committed minority to push a new one."
+      - "Below about a quarter of the group, the minority got almost nowhere. At about a quarter, the group tipped."   # [F2]
+      - "Now add one more layer: what people say isn't always what they think."
+      - "An economist, Timur Kuran, argued that when private and public beliefs diverge, a regime can look unshakeable right up until it isn't."   # [F3]
+      - "A small spark exposes how many people secretly agreed, and everything goes at once."
+      - "That, he argued, is why revolutions surprise even the people who make them."   # [F3]
+    screen:
+      - "Centola, Becker, Brackbill & Baronchelli, Science 2018 · groups of ~20"   # [F2]
+      - "minority < 25%: failed  ·  ≈ 25%: tipped"   # [F2]
+      - "Nobody saw it coming."
+      - "Kuran, Public Choice 1989: preference falsification"   # [F3]
+
+  - id: s3
+    name: The election cycle
+    unit: YEARS
+    duration: 60
+    vo_start: 2.5
+    vo_at: {4: 29.5}   # earliest start (s) for these line indices, to meet the picture
+    vo:
+      - "At the scale of election cycles, the dominant force is negative feedback."
+      - "Political scientists call it the thermostat: when government moves one way, the public leans the other."   # [F4]
+      - "One place it shows up is the midterms."
+      - "Since the Second World War, the president's party has lost House seats in all but two of them."   # [F5]
+      - "This November, it happened again, and control of both chambers flipped."   # [F6]
+      - "Why the pattern holds is still argued over. But it's one of the most reliable regularities in American politics, and it's a stabilizer."   # [F5]
+      - "It keeps the system from running away."
+    screen:
+      - "Wlezien 1995, 'The Public as Thermostat'"   # [F4]
+      - "Exceptions since 1938: 1998 (+5), 2002 (+8)"   # [F5]
+      - "2026: ≈ −45 (provisional, AP count, Nov 30 2026)"   # [F6]
+
+  - id: s4
+    name: The dimension that disappeared
+    unit: DECADES
+    duration: 70
+    vo_start: 2.0
+    vo_at: {4: 33.5}   # earliest start (s) for these line indices, to meet the picture
+    vo:
+      - "Zoom out to decades, and something stranger happens."
+      - "Map every member of the House by how they vote, and for much of the twentieth century you need two dimensions:"   # [F7]
+      - "economics, and a second axis that cut across party lines."
+      - "Since then, that second axis has shrunk to about half its old spread, and on the first, the two parties no longer overlap at all."   # [F7]
+      - "It isn't only Congress. In the general public, people aren't necessarily more extreme."   # [F8]
+      - "What's changed is that beliefs that used to vary independently have started moving together."   # [F8]
+      - "One sociologist calls it an oil spill: a few alignments slowly soaking into attitudes that used to have nothing to do with one another."   # [F8]
+      - "The latent space is losing dimensions."
+      - "When everything lines up on one axis, every disagreement starts to look like the same disagreement."
+    screen:
+      - "Voteview DW-NOMINATE, U.S. House, 1931–2026"   # [F7]
+      - "DellaPosta, American Sociological Review 2020: 'pluralistic collapse'"   # [F8]
+
+  - id: s5
+    name: Generations
+    unit: GENERATIONS
+    duration: 60
+    vo_start: 2.0
+    vo:
+      - "Over generations, there are two ways a society changes its mind. People can change, or people can be replaced."
+      - "Most people's answers are remarkably stable, so a lot of change is replacement: cohorts come and go, and the mean drifts."   # [F9]
+      - "Topics that are awkward to discuss openly seem to change even more that way."   # [F10]
+      - "But there are outliers. Support for same-sex marriage rose faster than almost any attitude American surveys have tracked,"   # [F11]
+      - "and in the General Social Survey, most of that rise came from people changing their minds. Millions of individuals moved."   # [F12]
+      - "Lately, support has slipped a little. Even the fastest current has eddies."   # [F13]
+    screen:
+      - "GSS 1988–2024: 73% of the rise within cohorts"   # [F12]
+      - "Gallup: 27% (1996) → 71% (2022–23) → 65% (2026)"   # [F13]
+
+  - id: s6
+    name: Big history
+    unit: MILLENNIA
+    duration: 60
+    vo_start: 3.0
+    vo_at: {4: 31.0}   # earliest start (s) for these line indices, to meet the picture
+    vo:
+      - "At the scale of civilizations, the data gets thin."
+      - "One ambitious project coded ten thousand years of human societies to ask whether belief in moralizing gods drove the rise of complex states, or followed it."   # [F14]
+      - "The headline answer was that the gods came later."   # [F14]
+      - "But much of the data was missing, and the missing cells had been read as absences."   # [F15]
+      - "Treat unknowns as unknowns, and the answer flips."   # [F15]
+      - "The paper was retracted, though some of its authors still disagree."   # [F16]
+      - "The further back you look, the more the shape you see depends on how you fill in the gaps."
+      - "That's not a reason to stop looking. It's a reason to be honest about what we can actually see."
+    screen:
+      - "Whitehouse et al., Nature 2019: 414 societies, 30 regions, 10,000 years"   # [F14]
+      - "Beheim et al., Nature 2021: 'Treatment of missing data determined conclusions'"   # [F15]
+      - "RETRACTED · JULY 2021"   # [F16]
+
+  - id: s7
+    name: A new force
+    unit: NOW
+    duration: 64
+    vo_start: 3.0
+    vo:
+      - "Every force in this film has been people moving people."
+      - "Now there's something new: systems that can hold millions of individual conversations at once."
+      - "In experiments around real elections, a single conversation with a chatbot moved voters several times more than traditional political ads have,"   # [F17]
+      - "and about a third of the effect was still there a month later."   # [F18]
+      - "The most persuasive models weren't using psychological tricks. They just piled on information,"   # [F19]
+      - "and the harder they were pushed to persuade, the less accurate that information got."   # [F19]
+      - "Nobody knows yet what this does to the weather."
+      - "A new coupling that touches every point at once could damp the turbulence, or it could synchronize it."
+      - "The physics doesn't tell us. We're about to find out."
+    screen:
+      - "Lin et al., Nature 2025 · U.S. 2024: likely Trump voters moved 3.9 pts toward Harris (100-pt scale), ≈ 4× ads"   # [F17]
+      - "Canada 2025, Poland 2025: ≈ 10 pts"   # [F17]
+      - "After a month: a bit over ⅓ remained (U.S.); 36–42% (U.K.)"   # [F18]
+      - "Hackenburg et al., Science 2025 · 76,977 participants · 19 models · 707 issues"   # [F19]
+      - "More information-dense → more persuasive; more persuasive → less accurate"   # [F19]
+
+  - id: end
+    name: End card
+    unit: "—"
+    duration: 16
+    vo_start: 0
+    vo: []
+    screen:
+      - "Every image is a simulation or a public dataset. Tags show which."
