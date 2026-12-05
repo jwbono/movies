@@ -1,0 +1,20 @@
+{
+  "site": {
+    "title": "Movies",
+    "tagline": "Short films made entirely in code.",
+    "repo": "https://github.com/jwbono/movies"
+  },
+  "movies": [
+    {
+      "slug": "dispersal",
+      "title": "Dispersal",
+      "year": 2026,
+      "logline": "Two wolves, thirteen years apart, walk into an empty California — and an experiment nobody designed.",
+      "summary": "An animated documentary built entirely in code. In 2011 the collared wolf OR-7 walked from Oregon into a California that had had no wolves for 87 years. Thirteen years later his lineage had become a population, and one young female walked all the way to Los Angeles County. What their return can and can't tell us about wolves, elk and rivers.",
+      "poster_time": 15.5,
+      "source": "dispersal",
+      "notes": "Narration is on-screen text. Sources and fact check: dispersal/FACTS.md",
+      "file": "dispersal.mp4"
+    }
+  ]
+}
