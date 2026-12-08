@@ -5,7 +5,7 @@ that overlap, plus text that enters the survey panel's zone from the cloud side 
 """
 import sys, collections
 import numpy as np
-from v2 import act1, act2, act4, act5
+from v2 import act1, act2, act3, act4, act5
 import lib.core as core
 
 BOXES = []
@@ -57,6 +57,11 @@ if __name__ == "__main__":
         def draw(t):
             _, ctx = act2.surface(0.25); act2.draw(ctx, t, S, F)
         found = run(act2, [(t, draw) for t in np.arange(0, act2.DUR, 0.25)])
+    elif which == "act3":
+        R = act3.simulate(); F = act3.facts(R)
+        def draw(t):
+            _, ctx = act3.surface(0.25); act3.draw(ctx, t, R, F)
+        found = run(act3, [(t, draw) for t in np.arange(0, act3.DUR, 0.25)])
     elif which == "act1":
         x, traj = act1.stream()
         def draw(t):

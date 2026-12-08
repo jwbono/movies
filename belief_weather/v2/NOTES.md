@@ -147,3 +147,12 @@ Rule: one question per frame, and every label sits on what it labels.
 - Nudge: shifting 12 central people's anchors moves 32 people by > 0.05. The total shift is 0.99× the push: the network spreads it, but does not amplify it. The card says so.
 - Triptych: influence / homophily (views fixed; people drift toward similar neighbours, ties re-made with whoever is near) / shared local news (7 regional outlets). Each run stops when r reaches 0.6. **They are matched on r by construction.** That is the point (the same summary from different causes), not a finding.
 - Caveat: the panels do not look identical. Influence shrinks the spread, sorting keeps the extremes, and outlets shift the mean. With a before-snapshot or panel data you could tell them apart. The claim (Shalizi & Thomas 2011) is about observational cross-sections without strong assumptions.
+
+## Act III: populations (prototype)
+
+`v2/act3.py`, 118 s, MODEL. One belief, 2,000 people in 40 communities of 50 plus cross-community ties. Each step: b ← b + 0.2·[0.6·tanh(β·friends' mean + shock + everyday news) + 0.4·(own anchor + drift) − b] + noise. Above β ≈ 1.7 the population has two stable states, so a shock can tip it and it stays tipped (hysteresis).
+- **A shock:** loose ties (β 0.8): −0.13 → peak +0.48 → back to −0.13. Tight ties (β 2.5): −0.49 → +0.53 → stays at +0.40.
+- **Many histories:** 200 runs with the same shocks and different everyday news (AR(1), shared within a run). The big push moves all 200 up; a smaller push down splits them: 120 stay up and 80 fall back. Some runs also drift back on their own between the shocks. That is visible and left in.
+- **Timing:** people's own leanings drift slowly (generational turnover). With no push, the population tips in yr 50. The same push in yr 10 fades (still tips in yr 50). In yr 30 it tips by yr 33, 18 years early.
+- **Is it real?** The card: tipping is easy to model and hard to prove. The one experiment cited (Centola et al. 2018: a committed ~25% overturned a convention in lab groups) is a naming game, not political belief. Real-opinion hysteresis is not established here; Act IV is where to look.
+- Everything is tuned to make the mechanisms visible (shock sizes, β). Nothing is fitted to data.
