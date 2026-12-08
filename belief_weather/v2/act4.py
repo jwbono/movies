@@ -112,6 +112,7 @@ def _probit_rank(v):
     r = np.argsort(np.argsort(v)); return norm.ppf((r + 0.5) / len(v))
 
 
+PANEL_X = 1270                     # left zone ends at PANEL_X - 40; nothing on the left may cross it
 HEADLINE = {"race": "Race sorts the parties",
             "relig": "Religion slowly becomes partisan",
             "trust": "Trust in government sinks and stays down"}
@@ -141,7 +142,7 @@ def draw(ctx, meta, s, dust, yf, spot, scale):
     ok = alive
     race = s["race"][ok]
     xq = _probit_rank(-m_dem[ok])                   # left = most Democratic
-    cx, cy, sx, sy = 600, 580, 190, 120
+    cx, cy, sx, sy = 620, 600, 185, 115
     # vertical position by lens, morphing between lenses
     la, lb, lk = lens_at(yf)
     jit = np.random.default_rng(3).uniform(-1, 1, len(s["race"]))[ok]
@@ -159,21 +160,12 @@ def draw(ctx, meta, s, dust, yf, spot, scale):
     conv = np.where(np.isnan(ms), 0.5, 0.35 + 0.65 * np.minimum(np.abs(np.nan_to_num(ms)) / 1.8, 1))
     cv = Canvas(scale)
     cv.points(X, Y, col, 3.6 * pres[ok] * conv, size=6.0)
-    # event fronts: a luminous band sweeps across the cloud after each event
-    for ey, el in EVENTS:
-        p = (yf - ey) / 0.55
-        if 0 <= p <= 1:
-            fx = 110 + p * 980
-            n_ = 900; yy = np.linspace(330, 900, n_)
-            for k in range(16):
-                cv.points(np.full(n_, fx - k * 4), yy, np.tile(np.array([[0.95, 0.95, 1.0]]), (n_, 1)),
-                          np.full(n_, 0.22 * (1 - k / 16) ** 2 * math.sin(math.pi * p)), size=2.0)
     cv.blit(ctx, exposure=1.1, glow_amt=0.55)
     share_dem = (m_dem[ok] > 0).mean(); xd = cx + norm.ppf(share_dem) * sx
     line(ctx, xd, 300, xd, 890, MUTED, 0.45, 1.2, dash=[5, 6])
     text(ctx, "← Democrat", xd - 14, 930, 28, MUTED, 1, SANS_L, anchor="r"); text(ctx, "Republican →", xd + 14, 930, 28, MUTED, 1, SANS_L)
     # on-cloud labels for the current lens (no legend)
-    for lens, a in ((la, 1 - lk), (lb, lk)):
+    for lens, a in ((la, clamp(1 - 2 * lk)), (lb, clamp(2 * lk - 1))):
         if a <= 0.02: continue
         if lens == "race":
             for g, lab in ((1, "white"), (2, "Black")):
@@ -191,31 +183,29 @@ def draw(ctx, meta, s, dust, yf, spot, scale):
     text(ctx, HEADLINE[era], 300, 92, 36, INK, ha, SANS)
     pos = POSITIVE.get(spot, SHORT.get(spot, spot))
     asked = not np.all(np.isnan(ms))
-    xk = text(ctx, "dot = a simulated adult · colour:", 300, 136, 28, MUTED, 1, SANS_L)
-    xk = 300 + xk + 18
+    xk = 300 + text(ctx, "colour:", 300, 136, 28, MUTED, 1, SANS_L) + 18
     dot(ctx, xk, 126, 8, diverge1(0.9), 1); xk += 16
     xk += text(ctx, pos, xk, 136, 28, MUTED, 1, SANS_L) + 22
     dot(ctx, xk, 126, 8, diverge1(-0.9), 1); xk += 16
     text(ctx, "not" + ("" if asked else " (grey: not yet asked)"), xk, 136, 28, MUTED, 1, SANS_L)
     # event: one line
     aft = aftermath(meta)
-    recent = [e for e in EVENTS if 0 <= yf - e[0] <= 2.8]
-    if recent:
-        ey, el = recent[-1]
-        a = clamp((yf - ey) / 0.3) * clamp((2.8 - (yf - ey)) / 0.4)
+    for i_e, (ey, el) in enumerate(EVENTS):
+        end = min(ey + 2.8, EVENTS[i_e + 1][0] if i_e + 1 < len(EVENTS) else 9999)
+        if not (ey <= yf < end): continue
+        a = clamp((yf - ey) / 0.3) * clamp((end - yf) / 0.3)          # each card fully out before the next comes in
         top, n_m, lines_ = aft[ey]
         hot = top is not None and top <= 0.05
-        xe = 300 + text(ctx, f"{int(ey)} {el}", 300, 204, 30, GOLD, a, SANS) + 18
+        text(ctx, f"{int(ey)}  {el}", 300, 204, 30, GOLD, a, SANS)
         b2 = a * clamp((yf - ey - 0.4) / 0.3)
-        if n_m == 0: msg = "too recent to judge"
+        if n_m == 0: msg = "too recent to judge against trend"
         elif hot:
-            txt = lines_[0][0]
-            msg = f"→ {txt.rsplit(' (', 1)[0]} pts, a top-{max(1, round(100 * top))}% move"
-            if ey == 2020.2: msg += " (partly GSS going online)"
-        else: msg = "→ nothing bigger than an ordinary year"
-        text(ctx, msg, xe, 204, 30, INK if hot else MUTED, b2, SANS_L)
+            msg = f"{lines_[0][0].rsplit(' (', 1)[0]} pts vs trend · top {max(1, round(100 * top))}% of moves"
+            if ey == 2020.2: msg += " · GSS went online"
+        else: msg = "no survey moved more than in an ordinary year"
+        text(ctx, msg, 300, 244, 28, INK if hot else MUTED, b2, SANS_L)
     window(ctx, meta, yf, era)
-    tag(ctx, "MODEL", "SIMULATED POPULATION", "fitted to ANES + GSS · right panel and events: DATA", 1.0)
+    tag(ctx, "MODEL", "SIMULATED POPULATION", "each dot a simulated adult, fitted to ANES + GSS · right panel and events: DATA", 1.0)
 
 
 def still(year, spot="homosex", scale=1.0):
@@ -250,7 +240,8 @@ def anim(spot="auto", scale=0.5, fps=30):
     ff.stdin.close(); ff.wait(); return p
 
 
-def window(ctx, meta, year, era="trust", x0=1200, y0=170, w=650):
+def window(ctx, meta, year, era="trust", x0=None, y0=170, w=600):
+    x0 = PANEL_X if x0 is None else x0
     """THE RECORD: three survey series for the current era, large, labelled in place."""
     text(ctx, "SURVEY RECORD", x0, y0 - 40, 28, MUTED, 1, MONO, track=2)
     def X(yr): return x0 + w * (yr - 1952) / (2024 - 1952)
@@ -282,7 +273,9 @@ def window(ctx, meta, year, era="trust", x0=1200, y0=170, w=650):
         if past:
             v = sh[past[-1]]
             dot(ctx, X(past[-1]), Y(v), 4.5, INK, 1)
-            text(ctx, fmt(v), X(past[-1]) + 12, Y(v) + 10, 30, INK, 1, MONO)
+            near_end = X(past[-1]) > x0 + w - 90
+            text(ctx, fmt(v), X(past[-1]) + (-10 if near_end else 12), Y(v) + (-14 if near_end else 10), 30, INK, 1, MONO,
+                 anchor="r" if near_end else "l")
     for yr in (1960, 1980, 2000, 2020):
         text(ctx, str(yr), X(yr), y0 + 750, 26, MUTED, 0.8, MONO, anchor="c")
     for ey, el in EVENTS:

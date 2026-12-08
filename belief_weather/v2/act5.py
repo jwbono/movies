@@ -152,13 +152,13 @@ def draw(ctx, t, d, F, scale):
             if r["s"] != -1: continue
             x = float(X(r["t"], S)); y = 300 + (PB_B - 300) * (d["row"][r["nga"]] + 0.5) / n_r
             ring(ctx, x, y, 2.0 + 7.0 * r["sc"], CORAL if pulse > 0 else "#8A919C", sa * max(0.0, pulse) * 0.9, 1.5)
-        lab = sa * fade(t, 70, 92, 1, 1)
+        lab = sa * fade(t, 70, 88.4, 1, 0.6)
         dot(ctx, 130, 256, 7, INK, lab); text(ctx, "gods present", 146, 266, 28, MUTED, lab, SANS_L)
         dot(ctx, 360, 256, 7, "#5A616D", lab); text(ctx, "coded absent", 376, 266, 28, MUTED, lab, SANS_L)
         if t > 80:
             ctx.new_path(); ring(ctx, 600, 256, 7, CORAL, lab); text(ctx, "'unknown' in the source", 616, 266, 28, CORAL, lab, SANS_L)
     # party labels + mean lines
-    la = ca * (1 - pull) * (1 - smooth(clamp((t - 40.6) / 1.5)))
+    la = ca * (1 - pull) * (1 - smooth(clamp((t - 39.6) / 0.9)))
     if la > 0.02:
         for side_, key, colr in ((-1, "mL", BLUE), (1, "mR", CORAL)):
             ctx.set_source_rgba(*hexc(colr, 0.9 * la)); ctx.set_line_width(2.2)
