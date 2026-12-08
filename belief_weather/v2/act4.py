@@ -112,6 +112,13 @@ def _probit_rank(v):
     r = np.argsort(np.argsort(v)); return norm.ppf((r + 0.5) / len(v))
 
 
+HEADLINE = {"race": "Race sorts the parties",
+            "relig": "Religion slowly becomes partisan",
+            "trust": "Trust in government sinks and stays down"}
+POSITIVE = {"schools": "for school integration", "abany": "abortion OK for any reason",
+            "homosex": "same-sex relations OK"}
+WINDOW_PLAN = {"race": ["dem", "schools", "trust"], "relig": ["rho", "attend", "abany"],
+               "trust": ["trust", "confed", "homosex"]}
 SPOT_PLAN = [(1952.0, "schools"), (1974.0, "schools"), (1977.0, "abany"), (1998.0, "abany"), (2001.0, "homosex"), (2025.0, "homosex")]
 
 
@@ -163,58 +170,52 @@ def draw(ctx, meta, s, dust, yf, spot, scale):
                           np.full(n_, 0.22 * (1 - k / 16) ** 2 * math.sin(math.pi * p)), size=2.0)
     cv.blit(ctx, exposure=1.1, glow_amt=0.55)
     share_dem = (m_dem[ok] > 0).mean(); xd = cx + norm.ppf(share_dem) * sx
-    line(ctx, xd, 330, xd, 890, MUTED, 0.6, 1.2, dash=[5, 6])
-    text(ctx, "← Democrats", xd - 14, 916, 28, MUTED, 1, SANS_L, anchor="r"); text(ctx, "Republicans →", xd + 14, 916, 28, MUTED, 1, SANS_L)
-    # lens annotations
+    line(ctx, xd, 300, xd, 890, MUTED, 0.45, 1.2, dash=[5, 6])
+    text(ctx, "← Democrat", xd - 14, 930, 28, MUTED, 1, SANS_L, anchor="r"); text(ctx, "Republican →", xd + 14, 930, 28, MUTED, 1, SANS_L)
+    # on-cloud labels for the current lens (no legend)
     for lens, a in ((la, 1 - lk), (lb, lk)):
         if a <= 0.02: continue
         if lens == "race":
-            for g, lab in ((1, "white"), (2, "Black"), (3, "other")):
+            for g, lab in ((1, "white"), (2, "Black")):
                 c, hh = lanes[g]
                 dg = (m_dem[ok][race == g] > 0).mean()
-                text(ctx, f"{lab} · {100 * shares[g - 1]:.0f}% of adults", 70, c - 6, 28, MUTED, a, SANS_L)
-                text(ctx, f"{100 * dg:.0f}% lean Dem", 70, c + 28, 28, INK, a, MONO)
+                text(ctx, f"{lab}: {100 * dg:.0f}% Democrat", 64, c + 10, 30, INK, a, SANS_L)
         elif lens == "relig":
-            text(ctx, "↑ more religious", 70, cy - 1.7 * sy, 28, MUTED, a, SANS_L)
-            text(ctx, "↓ less", 70, cy + 1.7 * sy, 28, MUTED, a, SANS_L)
-            r_ = np.corrcoef(_at(s["F"], yf)[ok], _at(s["G"], yf)[ok])[0, 1]
-            text(ctx, f"party–religion link r = {r_:+.2f}", 70, cy + 1.7 * sy + 44, 28, INK, a, MONO)
+            text(ctx, "↑ more religious", 64, cy - 1.9 * sy, 30, INK, a, SANS_L)
         else:
-            line(ctx, 120, cy, 1080, cy, MUTED, 0.6 * a, 1.2, dash=[5, 6])
-            text(ctx, f"↑ {meta['beliefs'][yk]['label'].lower()}", 120, cy - 12, 28, MUTED, a, SANS_L)
-    text(ctx, LENS_LABEL[la if lk < 0.5 else lb], 64, 300, 28, INK, 0.9, MONO)
-    # fronts: label + aftermath (DATA)
+            text(ctx, f"↑ {SHORT.get(yk, yk)}", 64, cy - 1.9 * sy, 30, INK, a, SANS_L)
+    # header: year, one headline, one key line
+    text(ctx, f"{year}", 64, 118, 72, INK, 1, MONO)
+    era = la if lk < 0.5 else lb
+    ha = 1 - 2 * min(lk, 1 - lk) if la != lb else 1.0
+    text(ctx, HEADLINE[era], 300, 92, 36, INK, ha, SANS)
+    pos = POSITIVE.get(spot, SHORT.get(spot, spot))
+    asked = not np.all(np.isnan(ms))
+    xk = text(ctx, "dot = a simulated adult · colour:", 300, 136, 28, MUTED, 1, SANS_L)
+    xk = 300 + xk + 18
+    dot(ctx, xk, 126, 8, diverge1(0.9), 1); xk += 16
+    xk += text(ctx, pos, xk, 136, 28, MUTED, 1, SANS_L) + 22
+    dot(ctx, xk, 126, 8, diverge1(-0.9), 1); xk += 16
+    text(ctx, "not" + ("" if asked else " (grey: not yet asked)"), xk, 136, 28, MUTED, 1, SANS_L)
+    # event: one line
     aft = aftermath(meta)
     recent = [e for e in EVENTS if 0 <= yf - e[0] <= 2.8]
     if recent:
         ey, el = recent[-1]
         a = clamp((yf - ey) / 0.3) * clamp((2.8 - (yf - ey)) / 0.4)
-        text(ctx, f"{int(ey)}  {el}", 1080, 120, 34, INK, a, SANS, anchor="r")
         top, n_m, lines_ = aft[ey]
-        b2 = a * clamp((yf - ey - 0.4) / 0.3)
         hot = top is not None and top <= 0.05
-        if not hot: lines_ = lines_[:1]
-        for i, (txt, up) in enumerate(lines_):
-            text(ctx, txt, 1080, 164 + 38 * i, 28, (CORAL if up else BLUE) if hot else MUTED, b2, SANS_L, anchor="r")
-        if n_m == 0:
-            msg, hot = "too recent to judge against trend", False
-        else:
-            hot = top is not None and top <= 0.05
-            msg = ("biggest move: top " + (f"{max(1, round(100 * top))}%" ) + " of all years" if hot
-                   else "no move bigger than an ordinary year's")
-        yb = 164 + 38 * len(lines_)
-        text(ctx, msg, 1080, yb, 28, INK if hot else MUTED, b2, SANS_L, anchor="r")
-        if ey == 2020.2:
-            text(ctx, "GSS went online in 2021 (mode effect)", 1080, yb + 38, 28, MUTED, b2, SANS_L, anchor="r")
-    text(ctx, f"{year}", 64, 120, 72, INK, 1, MONO)
-    n_alive = int((pres > 0.5).sum())
-    text(ctx, f"{n_alive:,} synthetic adults · born {year - 89}–{year - 18}", 64, 166, 28, MUTED, 1, SANS_L)
-    sl = SHORT.get(spot, meta["beliefs"][spot]["label"].lower())
-    asked = not np.all(np.isnan(ms))
-    dot(ctx, 74, 206, 8, diverge1(0.9), 1); text(ctx, sl, 92, 216, 28, MUTED, 1, SANS_L)
-    dot(ctx, 74, 246, 8, diverge1(-0.9), 1); text(ctx, "disagrees" + ("" if asked else "  (not asked yet: grey)"), 92, 256, 28, MUTED, 1, SANS_L)
-    window(ctx, meta, yf)
-    tag(ctx, "MODEL", "SYNTHETIC POPULATION", "calibrated to ANES + GSS; window, fronts: DATA", 1.0)
+        xe = 300 + text(ctx, f"{int(ey)} {el}", 300, 204, 30, GOLD, a, SANS) + 18
+        b2 = a * clamp((yf - ey - 0.4) / 0.3)
+        if n_m == 0: msg = "too recent to judge"
+        elif hot:
+            txt = lines_[0][0]
+            msg = f"→ {txt.rsplit(' (', 1)[0]} pts, a top-{max(1, round(100 * top))}% move"
+            if ey == 2020.2: msg += " (partly GSS going online)"
+        else: msg = "→ nothing bigger than an ordinary year"
+        text(ctx, msg, xe, 204, 30, INK if hot else MUTED, b2, SANS_L)
+    window(ctx, meta, yf, era)
+    tag(ctx, "MODEL", "SIMULATED POPULATION", "fitted to ANES + GSS · right panel and events: DATA", 1.0)
 
 
 def still(year, spot="homosex", scale=1.0):
@@ -249,36 +250,44 @@ def anim(spot="auto", scale=0.5, fps=30):
     ff.stdin.close(); ff.wait(); return p
 
 
-def window(ctx, meta, year, x0=1170, y0=150, w=690):
-    panel(ctx, x0 - 24, y0 - 50, w + 48, 880, 1.0)
-    text(ctx, "THE RECORD · share agreeing", x0, y0 - 12, 28, MUTED, 1, MONO, track=1)
+def window(ctx, meta, year, era="trust", x0=1200, y0=170, w=650):
+    """THE RECORD: three survey series for the current era, large, labelled in place."""
+    text(ctx, "SURVEY RECORD", x0, y0 - 40, 28, MUTED, 1, MONO, track=2)
     def X(yr): return x0 + w * (yr - 1952) / (2024 - 1952)
-    for i, (py, p, _) in enumerate(PRES[:-1]):
-        if i % 2 == 0:
-            ctx.set_source_rgba(1, 1, 1, 0.035); ctx.rectangle(X(py), y0, X(PRES[i + 1][0]) - X(py), 780); ctx.fill()
-        text(ctx, p, (X(py) + X(min(PRES[i + 1][0], 2024))) / 2, y0 + 812, 28, MUTED, 0.8, MONO, anchor="c")
-    for k_i, k in enumerate(WINDOW):
-        b = meta["beliefs"][k]; sh = {int(a): v for a, v in b["share"].items()}
-        yy = y0 + 18 + k_i * 76
-        text(ctx, b["label"], x0, yy + 20, 28, INK, 0.9, SANS_L)
+    rows = WINDOW_PLAN[era]
+    for k_i, k in enumerate(rows):
+        yy = y0 + k_i * 250
+        if k == "rho":
+            sh = {int(a): v for a, v in meta["rho_fg"].items()}; lab = "Religion–party link (correlation)"
+            def Y(v): return yy + 200 - 150 * v / 0.3
+            fmt = lambda v: f"r {v:+.2f}"
+        else:
+            b = meta["beliefs"][k]; sh = {int(a): v for a, v in b["share"].items()}
+            lab = "Democrat (share of partisans)" if k.startswith("dem") else b["label"]
+            def Y(v): return yy + 200 - 150 * v          # 0-100% on a fixed scale: heights compare across rows
+            fmt = lambda v: f"{100 * v:.0f}%"
+        text(ctx, lab, x0, yy + 24, 30, INK, 0.95, SANS_L)
         ys = sorted(sh); vs = [sh[y] for y in ys]
-        mid = (max(vs) + min(vs)) / 2; half = max(0.06, (max(vs) - min(vs)) / 2 * 1.15)
-        lo, hi = mid - half, mid + half
-        def Y(v): return yy + 70 - 42 * (v - lo) / (hi - lo)
-        ctx.set_source_rgba(*hexc(INK, 0.85)); ctx.set_line_width(2)
-        for i, (a, v) in enumerate(zip(ys, vs)):
-            if a > year: break
-            (ctx.line_to if i else ctx.move_to)(X(a), Y(v))
+        line(ctx, x0, Y(0), x0 + w, Y(0), DIM, 0.8, 1)
+        ctx.set_source_rgba(*hexc(INK, 0.16)); ctx.set_line_width(2.0)      # the whole record, faint
+        for i, (a, v) in enumerate(zip(ys, vs)): (ctx.line_to if i else ctx.move_to)(X(a), Y(v))
         ctx.stroke()
+        ctx.set_source_rgba(*hexc(INK, 0.9)); ctx.set_line_width(2.6)
+        first = True
         for a, v in zip(ys, vs):
-            if a <= year: dot(ctx, X(a), Y(v), 2.2, INK, 0.9)
+            if a > year: break
+            (ctx.move_to if first else ctx.line_to)(X(a), Y(v)); first = False
+        ctx.stroke()
         past = [y for y in ys if y <= year]
         if past:
-            text(ctx, f"{100 * sh[past[-1]]:.0f}%", x0 + w, yy + 20, 28, INK, 0.9, MONO, anchor="r")
+            v = sh[past[-1]]
+            dot(ctx, X(past[-1]), Y(v), 4.5, INK, 1)
+            text(ctx, fmt(v), X(past[-1]) + 12, Y(v) + 10, 30, INK, 1, MONO)
+    for yr in (1960, 1980, 2000, 2020):
+        text(ctx, str(yr), X(yr), y0 + 750, 26, MUTED, 0.8, MONO, anchor="c")
     for ey, el in EVENTS:
-        if ey <= year:
-            line(ctx, X(ey), y0, X(ey), y0 + 780, INK, 0.12 + 0.6 * max(0, 1 - (year - ey) / 2.5), 1.2)
-    line(ctx, X(year), y0 - 4, X(year), y0 + 784, INK, 0.9, 1.5)
+        a = max(0, 1 - (year - ey) / 2.8) if ey <= year else 0
+        if a > 0: line(ctx, X(ey), y0 + 40, X(ey), y0 + 710, GOLD, 0.6 * a, 1.5)
 
 
 MAP_EVENTS = [(1963.9, "JFK killed"), (1968.3, "MLK, RFK killed"), (1974.6, "Watergate"),

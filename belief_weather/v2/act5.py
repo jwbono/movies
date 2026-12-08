@@ -90,8 +90,8 @@ def card(ctx, t, F):
         a = fade(t, t0, t1, 0.5, 0.5)
         if a <= 0: continue
         for i, s in enumerate(lines):
-            text(ctx, s.format(**F), 1856, 92 + 44 * i, 34 if i == 0 else 28, INK if i == 0 else MUTED, a,
-                 SANS if i == 0 else SANS_L, anchor="r")
+            text(ctx, s.format(**F), 64, 128 + 46 * i, 40 if i == 0 else 30, INK if i == 0 else MUTED, a,
+                 SANS if i == 0 else SANS_L)
 
 
 def instrument(t):
@@ -108,7 +108,7 @@ def draw(ctx, t, d, F, scale):
     cv = Canvas(scale)
     # --- congress cloud
     c = d["c"]
-    ca = smooth(clamp((t - 4.0) / 2.0)) * (1 - 0.85 * pull) * (1 - 0.92 * bk)
+    ca = smooth(clamp((t - 4.0) / 2.0)) * (1 - pull) * (1 - 0.97 * bk)
     xs = X(d["jx"], S)
     ok = xs >= X0
     side = c["side"][ok]
@@ -118,23 +118,14 @@ def draw(ctx, t, d, F, scale):
     cv.points(xs[ok], PA_C - c["d1"][ok] * PA_S * sq, col, 0.55 * ca, size=3.0)
     # --- seshat
     se = d["se"]; sa = smooth(clamp((t - 66) / 3))
+    cv.blit(ctx, exposure=1.0, glow_amt=0.5)
     if sa > 0:
         n_r = len(se["ngas"])
         for r in se["rows"]:
-            x = float(X(r["t"], S)); y = 236 + (PB_B - 236) * (d["row"][r["nga"]] + 0.5) / n_r
-            rad = 2.0 + 7.0 * r["sc"]
-            if r["s"] == 1: cv.points([x], [y], np.array(rgb(INK)), [1.4 * sa * rad / 4], size=rad)
-            elif r["s"] == 0 or t < 80: cv.points([x], [y], np.array([0.45, 0.48, 0.53]), [1.0 * sa * rad / 4], size=rad)
-    cv.blit(ctx, exposure=1.0, glow_amt=0.5)
-    # survey era band
-    xa = max(X0, float(X(1935, S)))
-    ctx.set_source_rgba(*hexc(INK, 0.03)); ctx.rectangle(xa, 220, X1 - xa, 700); ctx.fill()
-    text(ctx, "surveys", (xa + X1) / 2, 246, 28, MUTED, 0.9 * (1 - pull), SANS_L, anchor="c")
-    # Civil War
-    if S < 1000:
-        a, b = X(1861, S), X(1865, S)
-        ctx.set_source_rgba(*hexc(CORAL, 0.045)); ctx.rectangle(a, 220, b - a, 700); ctx.fill()
-        text(ctx, "Civil War", (a + b) / 2, 246, 28, MUTED, 0.8 * clamp((t - 6) / 2) * (1 - pull), SANS_L, anchor="c")
+            x = float(X(r["t"], S)); y = 300 + (PB_B - 300) * (d["row"][r["nga"]] + 0.5) / n_r
+            rad = 2.0 + 6.0 * r["sc"]
+            if r["s"] == 1: dot(ctx, x, y, rad, INK, sa)
+            elif r["s"] == 0 or t < 80: dot(ctx, x, y, rad, "#5A616D", sa)
     # survey record (Act IV's window), squeezed right as we pull back
     sva = lerp(1.0, 0.0, smooth(clamp((t - 3) / 3)))
     if sva > 0.01:
@@ -149,18 +140,23 @@ def draw(ctx, t, d, F, scale):
             text(ctx, f"{lab}: {100 * bb['share'][str(y)]:.0f}% ({y})", float(X(y, S)), 840 - 560 * bb["share"][str(y)] - 22, 28, colr,
                  sva, SANS_L, anchor="l" if at == 0 else "r")
         text(ctx, "share of the public agreeing", X0 + 4, 300, 28, MUTED, sva, SANS_L)
+    if pull > 0.3:                                   # what the earlier instruments cover, at this scale
+        xb0, xb1 = float(X(1789, S)), X1
+        ka = smooth(clamp((pull - 0.3) / 0.4)) * fade(t, 62, 88, 1, 1)
+        line(ctx, xb0, 292, xb1, 292, GOLD, ka, 2); line(ctx, xb0, 284, xb0, 300, GOLD, ka, 2); line(ctx, xb1, 284, xb1, 300, GOLD, ka, 2)
+        text(ctx, "roll calls, print and surveys: all of this", xb1, 272, 28, GOLD, ka, SANS_L, anchor="r")
     if sa > 0:
         pulse = clamp((t - 80) / 1.0)
         n_r = len(se["ngas"])
         for r in se["rows"]:
             if r["s"] != -1: continue
-            x = float(X(r["t"], S)); y = 236 + (PB_B - 236) * (d["row"][r["nga"]] + 0.5) / n_r
+            x = float(X(r["t"], S)); y = 300 + (PB_B - 300) * (d["row"][r["nga"]] + 0.5) / n_r
             ring(ctx, x, y, 2.0 + 7.0 * r["sc"], CORAL if pulse > 0 else "#8A919C", sa * max(0.0, pulse) * 0.9, 1.5)
         lab = sa * fade(t, 70, 92, 1, 1)
-        dot(ctx, 130, 206, 7, INK, lab); text(ctx, "gods present", 146, 216, 28, MUTED, lab, SANS_L)
-        dot(ctx, 360, 206, 7, "#737A86", lab); text(ctx, "coded absent", 376, 216, 28, MUTED, lab, SANS_L)
+        dot(ctx, 130, 256, 7, INK, lab); text(ctx, "gods present", 146, 266, 28, MUTED, lab, SANS_L)
+        dot(ctx, 360, 256, 7, "#5A616D", lab); text(ctx, "coded absent", 376, 266, 28, MUTED, lab, SANS_L)
         if t > 80:
-            ctx.new_path(); ring(ctx, 600, 206, 7, CORAL, lab); text(ctx, "'unknown' in the source", 616, 216, 28, CORAL, lab, SANS_L)
+            ctx.new_path(); ring(ctx, 600, 256, 7, CORAL, lab); text(ctx, "'unknown' in the source", 616, 266, 28, CORAL, lab, SANS_L)
     # party labels + mean lines
     la = ca * (1 - pull) * (1 - bk)
     if la > 0.02:
@@ -179,10 +175,9 @@ def draw(ctx, t, d, F, scale):
                 s = d["st"][yr]
                 text(ctx, nm, float(X(yr, S)), PA_C - s[k] * PA_S + (-18 if k == "mR" else 34), 28,
                      CORAL if k == "mR" else BLUE, la * clamp((t - 8) / 2), SANS_L, anchor="c")
-        text(ctx, "right ↑", X0 + 4, PA_C - 1.0 * PA_S, 28, MUTED, la, SANS_L)
-        text(ctx, "left ↓", X0 + 4, PA_C + 1.0 * PA_S + 10, 28, MUTED, la, SANS_L)
+        text(ctx, "↑ votes further right", X0 + 4, PA_C - 1.05 * PA_S, 28, MUTED, la, SANS_L)
     # lower panel: overlap (roll-call phase) -> words (print phase)
-    oa = fade(t, 9, 40.6, 1.0, 1.0) * (1 - pull)
+    oa = fade(t, 13.4, 34.4, 0.8, 0.8) * (1 - pull)
     if oa > 0:
         mx = 400.0
         for s in d["cs"]:
@@ -191,12 +186,12 @@ def draw(ctx, t, d, F, scale):
             h = (PB_B - PB_T) * min(s["overlap"], mx) / mx
             ctx.set_source_rgba(*hexc(INK, 0.55 * oa)); ctx.rectangle(xx - 2, PB_B - h, 4, h); ctx.fill()
         text(ctx, "members between the parties", X0 + 4, PB_T - 10, 28, MUTED, oa, SANS_L)
-    wa = smooth(clamp((t - 40.6) / 1.5)) * (1 - 0.65 * pull)
+    wa = smooth(clamp((t - 40.6) / 1.5)) * (1 - 0.9 * pull)
     if wa > 0:
         yrs = d["yrs"]
         pbt = lerp(PB_T, 300, bk)
         def PY(v): return PB_B - (PB_B - pbt) * (math.log10(max(v, 1)) / 3.0)
-        for gv in (1, 10, 100, 1000):
+        for gv in (10, 100, 1000):
             yy = PY(gv); line(ctx, X0, yy, X1, yy, DIM, 0.6 * wa * (1 - pull), 1)
             text(ctx, f"{gv:,}", X0 - 10, yy + 8, 28, MUTED, wa * (1 - pull), MONO, anchor="r")
         text(ctx, "per million words (log scale)", X0 + 4, pbt - 14, 28, MUTED, wa * (1 - pull), SANS_L)
@@ -205,7 +200,8 @@ def draw(ctx, t, d, F, scale):
         for w, colr in FEAT:
             h0, h1 = hi[w]
             emph = fade(t, h0, h1 + 0.5, 0.6, 0.6)
-            al = wa * (0.35 + 0.65 * emph) if t < 62.5 else wa * 0.6
+            al = wa * emph if t < 62.5 else wa * 0.5
+            if al < 0.01: continue
             v = d["sm"][w]; xs_ = X(yrs, S)
             ctx.set_source_rgba(*hexc(colr, al)); ctx.set_line_width(1.6 + 2.0 * emph)
             if w == "honour": ctx.set_dash([7, 5])
@@ -230,13 +226,12 @@ def draw(ctx, t, d, F, scale):
     line(ctx, X0, 920, X1, 920, MUTED, 0.6, 1.2)
     # instrument + caption
     nm, who = instrument(t)
-    text(ctx, nm, 64, 110, 56, INK, 1, MONO)
-    text(ctx, f"witnesses: {who}", 64, 156, 28, MUTED, 1, SANS_L)
+    text(ctx, f"{nm} · witnesses: {who}", 64, 72, 28, MUTED, 1, MONO, track=1)
     card(ctx, t, F)
     ladder(ctx, t, d)
-    src = "Voteview DW-NOMINATE · Google Books Ngram 2020 · Seshat (Whitehouse et al. 2019; Beheim et al. 2021)"
-    tag(ctx, "DATA", nm, "no model in this act", 1.0)
-    cite(ctx, src, 0.9, y=H - 24)
+    src = {"SURVEYS": "ANES 1948–2016, GSS 1972–2024", "ROLL CALLS": "Voteview DW-NOMINATE, all 119 Congresses",
+           "WORDS IN PRINT": "Google Books Ngram (2020), English", "CODED HISTORY": "Seshat; Whitehouse et al. 2019; Beheim et al. 2021"}[nm]
+    tag(ctx, "DATA", nm, src, 1.0)
 
 
 def ladder(ctx, t, d):

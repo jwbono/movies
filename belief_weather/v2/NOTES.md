@@ -121,3 +121,19 @@ This act is DATA only, with no model. One time axis zooms out: 90 years → 240 
 - No Ngram cross-check against the surveys yet. A natural one: "homosexual"/"gay" in print vs GSS acceptance.
 - Senate and House are pooled.
 - Third parties are grey and not counted in overlap.
+
+## Declutter pass (Acts IV and V)
+
+Rule: one question per frame, and every label sits on what it labels.
+
+- **Act IV:**
+  - Header: year + one headline per era + one colour-key line + one event line.
+  - Removed: the legend block, "lens:" label, population count, president bands and R/D strip.
+  - The right panel shows 3 era-specific series on a fixed 0–100% scale (the religion era shows the measured religion–party r), with the full record drawn faint ahead of the cursor.
+  - Race lanes are labelled in place with their Democratic share.
+- **Act V:**
+  - The instrument is a small eyebrow; the finding is the headline (top left, not a right-side card).
+  - Removed: survey and Civil War shading.
+  - The overlap bars appear only while they're discussed, and each word line only during its beat.
+  - The source moves into the tag (one per instrument).
+  - The Seshat dots are crisp, and the earlier instruments collapse to a labelled sliver.
