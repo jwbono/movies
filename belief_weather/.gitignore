@@ -4,3 +4,5 @@ out/
 music/*.wav
 audio/
 __pycache__/
+v2/out/
+v2/data/synth.npz
