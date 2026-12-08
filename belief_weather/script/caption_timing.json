@@ -1,0 +1,340 @@
+{
+ "s0": {
+  "captions": [
+   {
+    "t0": 6.0,
+    "t1": 10.646,
+    "text": "Every person carries a position in a space nobody can see."
+   },
+   {
+    "t0": 10.796,
+    "t1": 15.607,
+    "text": "Billions of points, each nudged by what it hears and what it fears."
+   },
+   {
+    "t0": 15.757,
+    "t1": 19.395,
+    "text": "From far enough away, the motion looks like weather."
+   },
+   {
+    "t0": 19.545,
+    "t1": 22.992,
+    "text": "Fronts, eddies, storms that come from nowhere."
+   },
+   {
+    "t0": 23.142,
+    "t1": 26.851,
+    "text": "The question is whether any of it is predictable."
+   }
+  ],
+  "vo_end": 26.551,
+  "engine": "kokoro:bm_george"
+ },
+ "s1": {
+  "captions": [
+   {
+    "t0": 4.0,
+    "t1": 8.385,
+    "text": "Zoom into one person and the point is really a network."
+   },
+   {
+    "t0": 8.535,
+    "t1": 12.522,
+    "text": "Beliefs prop each other up, and some contradict each other."
+   },
+   {
+    "t0": 12.672,
+    "t1": 19.896,
+    "text": "One recent theory treats this like physics: contradiction is energy, and attention is temperature."
+   },
+   {
+    "t0": 20.046,
+    "t1": 26.568,
+    "text": "When you're not paying attention, the network freezes, and even inconsistent beliefs stay put."
+   },
+   {
+    "t0": 31.5,
+    "t1": 37.67,
+    "text": "Make someone think hard about a topic and the network heats up, and it can settle somewhere new."
+   },
+   {
+    "t0": 37.82,
+    "t1": 45.639,
+    "text": "Its authors tested it against two large surveys. This animation is the model, not anyone's actual head."
+   }
+  ],
+  "vo_end": 45.339,
+  "engine": "kokoro:bm_george"
+ },
+ "s2": {
+  "captions": [
+   {
+    "t0": 2.5,
+    "t1": 8.156,
+    "text": "Between people, beliefs behave less like opinions and more like conventions."
+   },
+   {
+    "t0": 8.306,
+    "t1": 14.644,
+    "text": "In one experiment, groups of about twenty people had settled on a shared name for something."
+   },
+   {
+    "t0": 14.794,
+    "t1": 19.459,
+    "text": "Researchers planted a committed minority to push a new one."
+   },
+   {
+    "t0": 19.609,
+    "t1": 26.861,
+    "text": "Below about a quarter of the group, the minority got almost nowhere. At about a quarter, the group tipped."
+   },
+   {
+    "t0": 34.5,
+    "t1": 39.406,
+    "text": "Now add one more layer: what people say isn't always what they think."
+   },
+   {
+    "t0": 39.556,
+    "t1": 49.57,
+    "text": "An economist, Timur Kuran, argued that when private and public beliefs diverge, a regime can look unshakeable right up until it isn't."
+   },
+   {
+    "t0": 49.72,
+    "t1": 56.071,
+    "text": "A small spark exposes how many people secretly agreed, and everything goes at once."
+   },
+   {
+    "t0": 56.221,
+    "t1": 61.521,
+    "text": "That, he argued, is why revolutions surprise even the people who make them."
+   }
+  ],
+  "vo_end": 61.221,
+  "engine": "kokoro:bm_george"
+ },
+ "s3": {
+  "captions": [
+   {
+    "t0": 2.5,
+    "t1": 7.913,
+    "text": "At the scale of election cycles, the dominant force is negative feedback."
+   },
+   {
+    "t0": 8.063,
+    "t1": 15.127,
+    "text": "Political scientists call it the thermostat: when government moves one way, the public leans the other."
+   },
+   {
+    "t0": 15.277,
+    "t1": 18.442,
+    "text": "One place it shows up is the midterms."
+   },
+   {
+    "t0": 18.592,
+    "t1": 24.841,
+    "text": "Since the Second World War, the president's party has lost House seats in all but two of them."
+   },
+   {
+    "t0": 29.5,
+    "t1": 34.527,
+    "text": "This November, it happened again, and control of both chambers flipped."
+   },
+   {
+    "t0": 34.677,
+    "t1": 44.183,
+    "text": "Why the pattern holds is still argued over. But it's one of the most reliable regularities in American politics, and it's a stabilizer."
+   },
+   {
+    "t0": 44.333,
+    "t1": 47.343,
+    "text": "It keeps the system from running away."
+   }
+  ],
+  "vo_end": 47.043,
+  "engine": "kokoro:bm_george"
+ },
+ "s4": {
+  "captions": [
+   {
+    "t0": 2.0,
+    "t1": 5.986,
+    "text": "Zoom out to decades, and something stranger happens."
+   },
+   {
+    "t0": 6.136,
+    "t1": 13.706,
+    "text": "Map every member of the House by how they vote, and for much of the twentieth century you need two dimensions:"
+   },
+   {
+    "t0": 13.856,
+    "t1": 18.259,
+    "text": "economics, and a second axis that cut across party lines."
+   },
+   {
+    "t0": 18.409,
+    "t1": 27.448,
+    "text": "Since then, that second axis has shrunk to about half its old spread, and on the first, the two parties no longer overlap at all."
+   },
+   {
+    "t0": 33.5,
+    "t1": 39.492,
+    "text": "It isn't only Congress. In the general public, people aren't necessarily more extreme."
+   },
+   {
+    "t0": 39.642,
+    "t1": 46.566,
+    "text": "What's changed is that beliefs that used to vary independently have started moving together."
+   },
+   {
+    "t0": 46.716,
+    "t1": 56.583,
+    "text": "One sociologist calls it an oil spill: a few alignments slowly soaking into attitudes that used to have nothing to do with one another."
+   },
+   {
+    "t0": 56.733,
+    "t1": 60.194,
+    "text": "The latent space is losing dimensions."
+   },
+   {
+    "t0": 60.344,
+    "t1": 67.258,
+    "text": "When everything lines up on one axis, every disagreement starts to look like the same disagreement."
+   }
+  ],
+  "vo_end": 66.958,
+  "engine": "kokoro:bm_george"
+ },
+ "s5": {
+  "captions": [
+   {
+    "t0": 2.0,
+    "t1": 10.57,
+    "text": "Over generations, there are two ways a society changes its mind. People can change, or people can be replaced."
+   },
+   {
+    "t0": 10.72,
+    "t1": 19.361,
+    "text": "Most people's answers are remarkably stable, so a lot of change is replacement: cohorts come and go, and the mean drifts."
+   },
+   {
+    "t0": 19.511,
+    "t1": 25.251,
+    "text": "Topics that are awkward to discuss openly seem to change even more that way."
+   },
+   {
+    "t0": 25.401,
+    "t1": 34.285,
+    "text": "But there are outliers. Support for same-sex marriage rose faster than almost any attitude American surveys have tracked,"
+   },
+   {
+    "t0": 34.435,
+    "t1": 43.132,
+    "text": "and in the General Social Survey, most of that rise came from people changing their minds. Millions of individuals moved."
+   },
+   {
+    "t0": 43.282,
+    "t1": 48.333,
+    "text": "Lately, support has slipped a little. Even the fastest current has eddies."
+   }
+  ],
+  "vo_end": 48.033,
+  "engine": "kokoro:bm_george"
+ },
+ "s6": {
+  "captions": [
+   {
+    "t0": 3.0,
+    "t1": 6.982,
+    "text": "At the scale of civilizations, the data gets thin."
+   },
+   {
+    "t0": 7.132,
+    "t1": 19.49,
+    "text": "One ambitious project coded ten thousand years of human societies to ask whether belief in moralizing gods drove the rise of complex states, or followed it."
+   },
+   {
+    "t0": 19.64,
+    "t1": 23.373,
+    "text": "The headline answer was that the gods came later."
+   },
+   {
+    "t0": 23.523,
+    "t1": 29.513,
+    "text": "But much of the data was missing, and the missing cells had been read as absences."
+   },
+   {
+    "t0": 31.0,
+    "t1": 34.905,
+    "text": "Treat unknowns as unknowns, and the answer flips."
+   },
+   {
+    "t0": 35.055,
+    "t1": 39.785,
+    "text": "The paper was retracted, though some of its authors still disagree."
+   },
+   {
+    "t0": 39.935,
+    "t1": 45.647,
+    "text": "The further back you look, the more the shape you see depends on how you fill in the gaps."
+   },
+   {
+    "t0": 45.797,
+    "t1": 52.33,
+    "text": "That's not a reason to stop looking. It's a reason to be honest about what we can actually see."
+   }
+  ],
+  "vo_end": 52.03,
+  "engine": "kokoro:bm_george"
+ },
+ "s7": {
+  "captions": [
+   {
+    "t0": 3.0,
+    "t1": 7.055,
+    "text": "Every force in this film has been people moving people."
+   },
+   {
+    "t0": 7.205,
+    "t1": 14.412,
+    "text": "Now there's something new: systems that can hold millions of individual conversations at once."
+   },
+   {
+    "t0": 14.562,
+    "t1": 25.515,
+    "text": "In experiments around real elections, a single conversation with a chatbot moved voters several times more than traditional political ads have,"
+   },
+   {
+    "t0": 25.665,
+    "t1": 29.872,
+    "text": "and about a third of the effect was still there a month later."
+   },
+   {
+    "t0": 30.022,
+    "t1": 36.59,
+    "text": "The most persuasive models weren't using psychological tricks. They just piled on information,"
+   },
+   {
+    "t0": 36.74,
+    "t1": 42.211,
+    "text": "and the harder they were pushed to persuade, the less accurate that information got."
+   },
+   {
+    "t0": 42.361,
+    "t1": 46.048,
+    "text": "Nobody knows yet what this does to the weather."
+   },
+   {
+    "t0": 46.198,
+    "t1": 53.089,
+    "text": "A new coupling that touches every point at once could damp the turbulence, or it could synchronize it."
+   },
+   {
+    "t0": 53.239,
+    "t1": 56.951,
+    "text": "The physics doesn't tell us. We're about to find out."
+   }
+  ],
+  "vo_end": 56.651,
+  "engine": "kokoro:bm_george"
+ }
+}
