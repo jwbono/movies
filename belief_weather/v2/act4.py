@@ -11,8 +11,8 @@ from lib.core import *
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D, OUT = os.path.join(ROOT, "v2", "data"), os.path.join(ROOT, "v2", "out")
-EVENTS = [(1963.9, "JFK killed"), (1964.5, "Civil Rights Act"), (1965.5, "Vietnam buildup"), (1968.3, "MLK, RFK killed"), (1973.8, "Oil shock"),
-          (1974.6, "Nixon resigns"), (1979.9, "Iran hostages"), (1989.9, "Berlin Wall falls"), (1991.1, "Gulf War"),
+EVENTS = [(1963.9, "JFK killed · Civil Rights Act"), (1965.5, "Vietnam buildup"), (1968.3, "MLK, RFK killed"),
+          (1973.8, "Oil shock · Nixon resigns"), (1979.9, "Iran hostages"), (1989.9, "Berlin Wall falls"), (1991.1, "Gulf War"),
           (2001.7, "9/11"), (2003.2, "Iraq War"), (2008.7, "Financial crisis"), (2015.5, "Obergefell"),
           (2020.2, "COVID"), (2022.5, "Dobbs")]
 PRES = [(1953, "R", "Eisenhower"), (1961, "D", "Kennedy/Johnson"), (1969, "R", "Nixon/Ford"), (1977, "D", "Carter"),
@@ -78,26 +78,33 @@ SHORT = {"dem": "Democratic ID", "trust": "trust in govt", "care": "officials ca
          "schools": "govt should integrate schools", "homosex": "same-sex relations OK", "grass": "legal marijuana",
          "abany": "abortion for any reason", "cappun": "death penalty", "attend": "weekly attendance", "isol": "stay out of world affairs"}
 _AFTER = None
+MIN_PTS = 0.04
 def aftermath(meta):
-    """per event: the largest measured departures from trend within 2.5 years after it (DATA)."""
+    """per event: measured departures from an 8-yr trend (> 2 SE and >= 4 pts) in the 2 years after it, plus the
+    base rate: how many such departures an average 2-year span holds with no event attached (DATA)."""
     global _AFTER
     if _AFTER is not None: return _AFTER
+    pts, meas = [], []
+    for k, b in meta["beliefs"].items():
+        if k == "dem_g": continue
+        sh = {int(a): v for a, v in b["share"].items()}; nn = {int(a): v for a, v in b["n"].items()}
+        ys = np.array(sorted(sh)); vs = np.array([sh[y] for y in ys])
+        if len(ys) < 5: continue
+        tr = np.array([np.average(vs, weights=np.exp(-0.5 * ((ys - y) / 8.0) ** 2)) for y in ys])
+        for a, v, t_ in zip(ys[1:-1], vs[1:-1], tr[1:-1]):
+            se = math.sqrt(max(v * (1 - v), 0.01) / nn[a]) * 1.5
+            meas.append((a, abs(v - t_)))
+            if abs(v - t_) > max(2 * se, MIN_PTS):
+                pts.append((a, abs(v - t_), f"{SHORT.get(k, b['label'].lower())} {100 * (v - t_):+.0f} ({a})", v > t_))
+    allres = np.sort([r for _, r in meas])
     _AFTER = {}
     for ey, el in EVENTS:
-        c = []
-        for k, b in meta["beliefs"].items():
-            if k == "dem_g": continue
-            sh = {int(a): v for a, v in b["share"].items()}; nn = {int(a): v for a, v in b["n"].items()}
-            ys = np.array(sorted(sh)); vs = np.array([sh[y] for y in ys])
-            if len(ys) < 5: continue
-            tr = np.array([np.average(vs, weights=np.exp(-0.5 * ((ys - y) / 8.0) ** 2)) for y in ys])
-            for a, v, t_ in zip(ys, vs, tr):
-                se = math.sqrt(max(v * (1 - v), 0.01) / nn[a]) * 1.5
-                # each eddy goes to the most recent event before it, within 2 years; series edges need data on both sides
-                prev = [e for e, _ in EVENTS if e < a <= e + 2.0]
-                if prev and max(prev) == ey and abs(v - t_) > 2 * se and ys[0] < a < ys[-1]:
-                    c.append((abs(v - t_), f"{SHORT.get(k, b['label'].lower())} {100 * (v - t_):+.0f} ({a})", v > t_))
-        _AFTER[ey] = [x[1:] for x in sorted(c, reverse=True)[:2]]
+        mine = lambda y: max([e for e, _ in EVENTS if e < y <= e + 2.0] or [-1]) == ey
+        own = sorted([p_ for p_ in pts if mine(p_[0])], key=lambda q: -q[1])
+        n_m = sum(1 for y, _ in meas if mine(y))
+        # rank of the event's largest move among all 1,000-odd year-to-trend residuals
+        top = 1 - np.searchsorted(allres, own[0][1]) / len(allres) if own else None
+        _AFTER[ey] = (top, n_m, [x[2:] for x in own[:2]])
     return _AFTER
 
 
@@ -105,8 +112,21 @@ def _probit_rank(v):
     r = np.argsort(np.argsort(v)); return norm.ppf((r + 0.5) / len(v))
 
 
+SPOT_PLAN = [(1952.0, "schools"), (1974.0, "schools"), (1977.0, "abany"), (1998.0, "abany"), (2001.0, "homosex"), (2025.0, "homosex")]
+
+
+def spot_at(yf):
+    for (y0, a), (y1, b) in zip(SPOT_PLAN, SPOT_PLAN[1:]):
+        if y0 <= yf <= y1:
+            return a, b, smooth(clamp((yf - y0) / max(y1 - y0, 1e-9))) if a != b else 0.0
+    return SPOT_PLAN[-1][1], SPOT_PLAN[-1][1], 0.0
+
+
 def draw(ctx, meta, s, dust, yf, spot, scale):
     year = int(yf)
+    if spot == "auto":
+        sa, sb, sk = spot_at(yf)
+        spot = sa if sk < 0.5 else sb
     pres = _at(s["present"], yf); alive = pres > 0.02
     kd = clamp(yf - 2015.5)                         # party: ANES through 2016, GSS after (1-yr crossfade)
     m_dem = (1 - kd) * np.nan_to_num(_at(s["M_dem"], yf)) + kd * np.nan_to_num(_at(s["M_dem_g"], yf))
@@ -151,7 +171,9 @@ def draw(ctx, meta, s, dust, yf, spot, scale):
         if lens == "race":
             for g, lab in ((1, "white"), (2, "Black"), (3, "other")):
                 c, hh = lanes[g]
-                text(ctx, f"{lab} {100 * shares[g - 1]:.0f}%", 70, c + 10, 28, MUTED, a, SANS_L)
+                dg = (m_dem[ok][race == g] > 0).mean()
+                text(ctx, f"{lab} · {100 * shares[g - 1]:.0f}% of adults", 70, c - 6, 28, MUTED, a, SANS_L)
+                text(ctx, f"{100 * dg:.0f}% lean Dem", 70, c + 28, 28, INK, a, MONO)
         elif lens == "relig":
             text(ctx, "↑ more religious", 70, cy - 1.7 * sy, 28, MUTED, a, SANS_L)
             text(ctx, "↓ less", 70, cy + 1.7 * sy, 28, MUTED, a, SANS_L)
@@ -168,17 +190,28 @@ def draw(ctx, meta, s, dust, yf, spot, scale):
         ey, el = recent[-1]
         a = clamp((yf - ey) / 0.3) * clamp((2.8 - (yf - ey)) / 0.4)
         text(ctx, f"{int(ey)}  {el}", 1080, 120, 34, INK, a, SANS, anchor="r")
-        lines_ = aft.get(ey, [])
+        top, n_m, lines_ = aft[ey]
+        b2 = a * clamp((yf - ey - 0.4) / 0.3)
+        hot = top is not None and top <= 0.05
+        if not hot: lines_ = lines_[:1]
         for i, (txt, up) in enumerate(lines_):
-            text(ctx, txt, 1080, 164 + 38 * i, 28, CORAL if up else BLUE, a * clamp((yf - ey - 0.4) / 0.3), SANS_L, anchor="r")
-        if lines_:
-            text(ctx, "pts vs trend · timing, not proof of cause", 1080, 164 + 38 * len(lines_), 28, MUTED, a * clamp((yf - ey - 0.4) / 0.3), SANS_L, anchor="r")
+            text(ctx, txt, 1080, 164 + 38 * i, 28, (CORAL if up else BLUE) if hot else MUTED, b2, SANS_L, anchor="r")
+        if n_m == 0:
+            msg, hot = "too recent to judge against trend", False
+        else:
+            hot = top is not None and top <= 0.05
+            msg = ("biggest move: top " + (f"{max(1, round(100 * top))}%" ) + " of all years" if hot
+                   else "no move bigger than an ordinary year's")
+        yb = 164 + 38 * len(lines_)
+        text(ctx, msg, 1080, yb, 28, INK if hot else MUTED, b2, SANS_L, anchor="r")
+        if ey == 2020.2:
+            text(ctx, "GSS went online in 2021 (mode effect)", 1080, yb + 38, 28, MUTED, b2, SANS_L, anchor="r")
     text(ctx, f"{year}", 64, 120, 72, INK, 1, MONO)
     n_alive = int((pres > 0.5).sum())
     text(ctx, f"{n_alive:,} synthetic adults · born {year - 89}–{year - 18}", 64, 166, 28, MUTED, 1, SANS_L)
-    sl = meta["beliefs"][spot]["label"]
+    sl = SHORT.get(spot, meta["beliefs"][spot]["label"].lower())
     asked = not np.all(np.isnan(ms))
-    dot(ctx, 74, 206, 8, diverge1(0.9), 1); text(ctx, f"agrees: {sl.lower()}", 92, 216, 28, MUTED, 1, SANS_L)
+    dot(ctx, 74, 206, 8, diverge1(0.9), 1); text(ctx, sl, 92, 216, 28, MUTED, 1, SANS_L)
     dot(ctx, 74, 246, 8, diverge1(-0.9), 1); text(ctx, "disagrees" + ("" if asked else "  (not asked yet: grey)"), 92, 256, 28, MUTED, 1, SANS_L)
     window(ctx, meta, yf)
     tag(ctx, "MODEL", "SYNTHETIC POPULATION", "calibrated to ANES + GSS; window, fronts: DATA", 1.0)
@@ -202,7 +235,7 @@ def timeline(fps=30, base=2.4):
     return ys + [2024.0] * (2 * fps)
 
 
-def anim(spot="abany", scale=0.5, fps=30):
+def anim(spot="auto", scale=0.5, fps=30):
     import subprocess
     meta, s, dust = load()
     w, h = int(W * scale), int(H * scale)
@@ -359,5 +392,5 @@ def featured_map(scale=1.0):
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     if sys.argv[1] == "map": print(weather_map()); print(featured_map())
-    elif sys.argv[1] == "anim": print(anim(*(sys.argv[2:3] or ["abany"])))
+    elif sys.argv[1] == "anim": print(anim(*(sys.argv[2:3] or ["auto"])))
     else: print(still(int(sys.argv[2]), *(sys.argv[3:4] or ["homosex"])))

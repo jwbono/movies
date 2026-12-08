@@ -71,3 +71,19 @@ Morphs between lenses take 3 years. The trust lens uses a tanh squash, so coarse
 - Labelled "timing, not proof of cause". Some pairings are coincidental by construction (e.g. Obergefell → defense spending). That is the point of the label.
 
 Run: `python -m v2.lib.beliefs && python -m v2.lib.synth && python -m v2.act4 anim abany`
+
+## Tightening pass
+
+- **Spotlight colour follows the era**, so the colour is never grey for long:
+  - school integration in the race era (ANES 1962–2000)
+  - abortion in the religiosity era
+  - same-sex relations in the trust era
+- **Race lanes** show each group's Democratic share (e.g. 1966: Black 89%, white 54%), not just population share.
+- **Merged near-simultaneous events:** JFK with the Civil Rights Act; the oil shock with Nixon's resignation.
+- **Aftermath cards are now tested against chance.**
+  - The event's largest departure from trend is ranked against all ~900 year-to-trend residuals across every series.
+  - Ranks in the top 5% are shown in colour as "biggest move: top N% of all years". Otherwise the card is greyed and says "no move bigger than an ordinary year's".
+  - Pass: JFK/CRA (top 1%), Iran hostages (top 1%), 9/11 (1%), Berlin Wall (2%), COVID (2%, with a GSS web-mode caveat), Vietnam (3%), MLK/RFK (4%).
+  - Fail: oil/Nixon (7%), Iraq (5.3%), Gulf War (6%), Obergefell (11%), 2008 crisis (14%).
+  - Dobbs: too recent to judge.
+  - Caveat: a top-5% move in the window after an event is still timing, not cause, and with 13 events and 2-year windows, one or two passes would be expected by chance.
