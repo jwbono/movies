@@ -158,7 +158,7 @@ def draw(ctx, t, d, F, scale):
         if t > 80:
             ctx.new_path(); ring(ctx, 600, 256, 7, CORAL, lab); text(ctx, "'unknown' in the source", 616, 266, 28, CORAL, lab, SANS_L)
     # party labels + mean lines
-    la = ca * (1 - pull) * (1 - bk)
+    la = ca * (1 - pull) * (1 - smooth(clamp((t - 40.6) / 1.5)))
     if la > 0.02:
         for side_, key, colr in ((-1, "mL", BLUE), (1, "mR", CORAL)):
             ctx.set_source_rgba(*hexc(colr, 0.9 * la)); ctx.set_line_width(2.2)
@@ -192,9 +192,9 @@ def draw(ctx, t, d, F, scale):
         pbt = lerp(PB_T, 300, bk)
         def PY(v): return PB_B - (PB_B - pbt) * (math.log10(max(v, 1)) / 3.0)
         for gv in (10, 100, 1000):
-            yy = PY(gv); line(ctx, X0, yy, X1, yy, DIM, 0.6 * wa * (1 - pull), 1)
-            text(ctx, f"{gv:,}", X0 - 10, yy + 8, 28, MUTED, wa * (1 - pull), MONO, anchor="r")
-        text(ctx, "per million words (log scale)", X0 + 4, pbt - 14, 28, MUTED, wa * (1 - pull), SANS_L)
+            yy = PY(gv); line(ctx, X0, yy, X1, yy, DIM, 0.6 * wa * clamp((63.0 - t) / 0.8), 1)
+            text(ctx, f"{gv:,}", X0 - 10, yy + 8, 28, MUTED, wa * clamp((63.0 - t) / 0.8), MONO, anchor="r")
+        text(ctx, "per million words (log scale)", X0 + 4, pbt - 14, 28, MUTED, wa * clamp((63.0 - t) / 0.8), SANS_L)
         hi = {"duty": (47, 53), "rights": (47, 53), "honour": (53, 58), "honor": (53, 58), "god": (58, 62.5), "slavery": (41, 47)}
         labs = []
         for w, colr in FEAT:
