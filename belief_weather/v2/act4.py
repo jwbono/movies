@@ -11,7 +11,7 @@ from lib.core import *
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D, OUT = os.path.join(ROOT, "v2", "data"), os.path.join(ROOT, "v2", "out")
-EVENTS = [(1963.9, "JFK killed"), (1965.5, "Vietnam buildup"), (1968.3, "MLK, RFK killed"), (1973.8, "Oil shock"),
+EVENTS = [(1963.9, "JFK killed"), (1964.5, "Civil Rights Act"), (1965.5, "Vietnam buildup"), (1968.3, "MLK, RFK killed"), (1973.8, "Oil shock"),
           (1974.6, "Nixon resigns"), (1979.9, "Iran hostages"), (1989.9, "Berlin Wall falls"), (1991.1, "Gulf War"),
           (2001.7, "9/11"), (2003.2, "Iraq War"), (2008.7, "Financial crisis"), (2015.5, "Obergefell"),
           (2020.2, "COVID"), (2022.5, "Dobbs")]
@@ -61,49 +61,127 @@ def _ymargin(s, yf):
     return y, lab
 
 
+LENS_PLAN = [(1952.0, "race"), (1972.0, "race"), (1975.0, "relig"), (1998.0, "relig"), (2001.0, "trust"), (2025.0, "trust")]
+LENS_LABEL = {"race": "lens: race (self-reported)", "relig": "lens: religiosity (latent; anchored to attendance)",
+              "trust": "lens: trust in government"}
+
+
+def lens_at(yf):
+    for (y0, a), (y1, b) in zip(LENS_PLAN, LENS_PLAN[1:]):
+        if y0 <= yf <= y1:
+            return a, b, smooth(clamp((yf - y0) / max(y1 - y0, 1e-9))) if a != b else 0.0
+    return "trust", "trust", 0.0
+
+
+SHORT = {"dem": "Democratic ID", "trust": "trust in govt", "care": "officials care", "confed": "confidence in fed govt",
+         "natarms": "defense spending too low", "natfare": "welfare spending too low", "natrace": "aid to Black Americans too low",
+         "schools": "govt should integrate schools", "homosex": "same-sex relations OK", "grass": "legal marijuana",
+         "abany": "abortion for any reason", "cappun": "death penalty", "attend": "weekly attendance", "isol": "stay out of world affairs"}
+_AFTER = None
+def aftermath(meta):
+    """per event: the largest measured departures from trend within 2.5 years after it (DATA)."""
+    global _AFTER
+    if _AFTER is not None: return _AFTER
+    _AFTER = {}
+    for ey, el in EVENTS:
+        c = []
+        for k, b in meta["beliefs"].items():
+            if k == "dem_g": continue
+            sh = {int(a): v for a, v in b["share"].items()}; nn = {int(a): v for a, v in b["n"].items()}
+            ys = np.array(sorted(sh)); vs = np.array([sh[y] for y in ys])
+            if len(ys) < 5: continue
+            tr = np.array([np.average(vs, weights=np.exp(-0.5 * ((ys - y) / 8.0) ** 2)) for y in ys])
+            for a, v, t_ in zip(ys, vs, tr):
+                se = math.sqrt(max(v * (1 - v), 0.01) / nn[a]) * 1.5
+                # each eddy goes to the most recent event before it, within 2 years; series edges need data on both sides
+                prev = [e for e, _ in EVENTS if e < a <= e + 2.0]
+                if prev and max(prev) == ey and abs(v - t_) > 2 * se and ys[0] < a < ys[-1]:
+                    c.append((abs(v - t_), f"{SHORT.get(k, b['label'].lower())} {100 * (v - t_):+.0f} ({a})", v > t_))
+        _AFTER[ey] = [x[1:] for x in sorted(c, reverse=True)[:2]]
+    return _AFTER
+
+
+def _probit_rank(v):
+    r = np.argsort(np.argsort(v)); return norm.ppf((r + 0.5) / len(v))
+
+
 def draw(ctx, meta, s, dust, yf, spot, scale):
     year = int(yf)
     pres = _at(s["present"], yf); alive = pres > 0.02
-    F = _at(s["F"], yf)
-    dk = "dem" if yf <= 2016 else "dem_g"
-    m_dem = _at(s[f"M_{dk}"], yf)
+    kd = clamp(yf - 2015.5)                         # party: ANES through 2016, GSS after (1-yr crossfade)
+    m_dem = (1 - kd) * np.nan_to_num(_at(s["M_dem"], yf)) + kd * np.nan_to_num(_at(s["M_dem_g"], yf))
     m_y, yk = _ymargin(s, yf); m_s = _at(s[f"M_{spot}"], yf)
-    ok = alive & ~np.isnan(m_dem)
-    r = np.argsort(np.argsort(F[ok])); xq = norm.ppf((r + 0.5) / ok.sum())     # left = Democratic-leaning
-    cx, cy, sx, sy = 600, 560, 190, 120
-    X = cx + xq * sx; Y = cy - np.clip(m_y[ok], -3, 3) * sy
+    ok = alive
+    race = s["race"][ok]
+    xq = _probit_rank(-m_dem[ok])                   # left = most Democratic
+    cx, cy, sx, sy = 600, 580, 190, 120
+    # vertical position by lens, morphing between lenses
+    la, lb, lk = lens_at(yf)
+    jit = np.random.default_rng(3).uniform(-1, 1, len(s["race"]))[ok]
+    shares = np.array([(race == g).mean() for g in (1, 2, 3)])
+    lanes = {1: (cy - 130, 110), 2: (cy + 70, 62), 3: (cy + 205, 48)}  # centre, half-height
+    def ypos(lens):
+        if lens == "trust": return cy - 2.6 * np.tanh(np.nan_to_num(m_y[ok]) / 2.6) * sy
+        if lens == "relig": return cy - np.clip(_probit_rank(_at(s["G"], yf)[ok]), -2.6, 2.6) * sy
+        c = np.array([lanes[g][0] for g in race]); hh = np.array([lanes[g][1] for g in race])
+        return c + jit * hh
+    Y = ypos(la) * (1 - lk) + ypos(lb) * lk
+    X = cx + xq * sx
     ms = m_s[ok]
     col = np.where(np.isnan(ms)[:, None], np.array([0.55, 0.57, 0.62]), diverge(np.nan_to_num(np.clip(ms / 1.6, -1, 1))))
     conv = np.where(np.isnan(ms), 0.5, 0.35 + 0.65 * np.minimum(np.abs(np.nan_to_num(ms)) / 1.8, 1))
     cv = Canvas(scale)
     cv.points(X, Y, col, 3.6 * pres[ok] * conv, size=6.0)
+    # event fronts: a luminous band sweeps across the cloud after each event
+    for ey, el in EVENTS:
+        p = (yf - ey) / 0.55
+        if 0 <= p <= 1:
+            fx = 110 + p * 980
+            n_ = 900; yy = np.linspace(330, 900, n_)
+            for k in range(16):
+                cv.points(np.full(n_, fx - k * 4), yy, np.tile(np.array([[0.95, 0.95, 1.0]]), (n_, 1)),
+                          np.full(n_, 0.22 * (1 - k / 16) ** 2 * math.sin(math.pi * p)), size=2.0)
     cv.blit(ctx, exposure=1.1, glow_amt=0.55)
     share_dem = (m_dem[ok] > 0).mean(); xd = cx + norm.ppf(share_dem) * sx
-    line(ctx, xd, 300, xd, 860, MUTED, 0.6, 1.2, dash=[5, 6])
-    text(ctx, "← Democrats", xd - 14, 302, 28, MUTED, 1, SANS_L, anchor="r"); text(ctx, "Republicans →", xd + 14, 302, 28, MUTED, 1, SANS_L)
-    line(ctx, 120, cy, 1080, cy, MUTED, 0.6, 1.2, dash=[5, 6])
-    text(ctx, f"↑ {meta['beliefs'][yk]['label'].lower()}", 120, cy - 12, 28, MUTED, 1, SANS_L)
-    dy = dust[(dust[:, 0] <= yf) & (dust[:, 1] == (0 if yf < 2017 else 1))]   # ANES through 2016, then GSS
-    if len(dy):
-        yr0 = dy[:, 0].max(); d = dy[dy[:, 0] == yr0]
-        qs, cnt = np.unique(np.round(d[:, 2], 4), return_counts=True)
-        for q, c in zip(qs, cnt):
-            xx = cx + norm.ppf(q) * sx; hh = 60 * c / cnt.max()
-            ctx.set_source_rgba(*hexc(INK, 0.35)); ctx.rectangle(xx - 7, 900 - hh, 14, hh); ctx.fill()
-        text(ctx, f"real respondents' party ID, {'ANES' if d[0, 1] == 0 else 'GSS'} {int(yr0)} (n = {len(d)} sampled)", cx, 936, 28, MUTED, 1, SANS_L, anchor="c")
+    line(ctx, xd, 330, xd, 890, MUTED, 0.6, 1.2, dash=[5, 6])
+    text(ctx, "← Democrats", xd - 14, 916, 28, MUTED, 1, SANS_L, anchor="r"); text(ctx, "Republicans →", xd + 14, 916, 28, MUTED, 1, SANS_L)
+    # lens annotations
+    for lens, a in ((la, 1 - lk), (lb, lk)):
+        if a <= 0.02: continue
+        if lens == "race":
+            for g, lab in ((1, "white"), (2, "Black"), (3, "other")):
+                c, hh = lanes[g]
+                text(ctx, f"{lab} {100 * shares[g - 1]:.0f}%", 70, c + 10, 28, MUTED, a, SANS_L)
+        elif lens == "relig":
+            text(ctx, "↑ more religious", 70, cy - 1.7 * sy, 28, MUTED, a, SANS_L)
+            text(ctx, "↓ less", 70, cy + 1.7 * sy, 28, MUTED, a, SANS_L)
+            r_ = np.corrcoef(_at(s["F"], yf)[ok], _at(s["G"], yf)[ok])[0, 1]
+            text(ctx, f"party–religion link r = {r_:+.2f}", 70, cy + 1.7 * sy + 44, 28, INK, a, MONO)
+        else:
+            line(ctx, 120, cy, 1080, cy, MUTED, 0.6 * a, 1.2, dash=[5, 6])
+            text(ctx, f"↑ {meta['beliefs'][yk]['label'].lower()}", 120, cy - 12, 28, MUTED, a, SANS_L)
+    text(ctx, LENS_LABEL[la if lk < 0.5 else lb], 64, 300, 28, INK, 0.9, MONO)
+    # fronts: label + aftermath (DATA)
+    aft = aftermath(meta)
+    recent = [e for e in EVENTS if 0 <= yf - e[0] <= 2.8]
+    if recent:
+        ey, el = recent[-1]
+        a = clamp((yf - ey) / 0.3) * clamp((2.8 - (yf - ey)) / 0.4)
+        text(ctx, f"{int(ey)}  {el}", 1080, 120, 34, INK, a, SANS, anchor="r")
+        lines_ = aft.get(ey, [])
+        for i, (txt, up) in enumerate(lines_):
+            text(ctx, txt, 1080, 164 + 38 * i, 28, CORAL if up else BLUE, a * clamp((yf - ey - 0.4) / 0.3), SANS_L, anchor="r")
+        if lines_:
+            text(ctx, "pts vs trend · timing, not proof of cause", 1080, 164 + 38 * len(lines_), 28, MUTED, a * clamp((yf - ey - 0.4) / 0.3), SANS_L, anchor="r")
     text(ctx, f"{year}", 64, 120, 72, INK, 1, MONO)
     n_alive = int((pres > 0.5).sum())
     text(ctx, f"{n_alive:,} synthetic adults · born {year - 89}–{year - 18}", 64, 166, 28, MUTED, 1, SANS_L)
-    ev = [e for e in EVENTS if e[0] <= yf][-2:]
-    for i, (ey, el) in enumerate(reversed(ev)):
-        a = clamp((yf - ey) / 0.4) if i == 0 else 1.0
-        text(ctx, f"{int(ey)}  {el}", 1080, 120 + 40 * i, 30 if i == 0 else 28, INK if i == 0 else MUTED, a, SANS_L, anchor="r")
     sl = meta["beliefs"][spot]["label"]
     asked = not np.all(np.isnan(ms))
     dot(ctx, 74, 206, 8, diverge1(0.9), 1); text(ctx, f"agrees: {sl.lower()}", 92, 216, 28, MUTED, 1, SANS_L)
     dot(ctx, 74, 246, 8, diverge1(-0.9), 1); text(ctx, "disagrees" + ("" if asked else "  (not asked yet: grey)"), 92, 256, 28, MUTED, 1, SANS_L)
     window(ctx, meta, yf)
-    tag(ctx, "MODEL", "SYNTHETIC POPULATION", "calibrated to ANES + GSS; window: DATA", 1.0)
+    tag(ctx, "MODEL", "SYNTHETIC POPULATION", "calibrated to ANES + GSS; window, fronts: DATA", 1.0)
 
 
 def still(year, spot="homosex", scale=1.0):
@@ -114,16 +192,24 @@ def still(year, spot="homosex", scale=1.0):
     p = os.path.join(OUT, f"act4_{year}_{spot}.png"); surf.write_to_png(p); return p
 
 
-def anim(spot="abany", scale=0.5, fps=30, secs=36.0):
+def timeline(fps=30, base=2.4):
+    """year as a function of frame: constant speed, slowing to ~1/4 around each event front."""
+    ys, y = [], 1952.0
+    while y < 2024.0:
+        ys.append(y)
+        slow = max([math.exp(-0.5 * ((y - e - 0.9) / 0.9) ** 2) for e, _ in EVENTS] + [0])
+        y += base * (1 - 0.75 * slow) / fps
+    return ys + [2024.0] * (2 * fps)
+
+
+def anim(spot="abany", scale=0.5, fps=30):
     import subprocess
     meta, s, dust = load()
     w, h = int(W * scale), int(H * scale)
     p = os.path.join(OUT, f"act4_preview_{spot}.mp4")
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", f"{w}x{h}",
                            "-r", str(fps), "-i", "-", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", p], stdin=subprocess.PIPE)
-    n = int(secs * fps)
-    for f in range(n + fps * 2):
-        yf = 1952 + 72 * smooth(clamp(f / n)) if f < n else 2024.0
+    for yf in timeline(fps):
         surf, ctx = surface(scale)
         draw(ctx, meta, s, dust, yf, spot, scale)
         surf.flush(); ff.stdin.write(bytes(surf.get_data()))
@@ -158,7 +244,7 @@ def window(ctx, meta, year, x0=1170, y0=150, w=690):
             text(ctx, f"{100 * sh[past[-1]]:.0f}%", x0 + w, yy + 20, 28, INK, 0.9, MONO, anchor="r")
     for ey, el in EVENTS:
         if ey <= year:
-            line(ctx, X(ey), y0, X(ey), y0 + 780, CORAL, 0.25, 1)
+            line(ctx, X(ey), y0, X(ey), y0 + 780, INK, 0.12 + 0.6 * max(0, 1 - (year - ey) / 2.5), 1.2)
     line(ctx, X(year), y0 - 4, X(year), y0 + 784, INK, 0.9, 1.5)
 
 

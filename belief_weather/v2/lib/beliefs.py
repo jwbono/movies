@@ -48,10 +48,14 @@ def load():
     for b in BELIEFS.values():
         if b[2] == "ANES": an[b[3]] = pd.to_numeric(a[b[3]], errors="coerce")
     an["cohort"] = an.year - an.age
-    gcols = ["year", "cohort", "age", "wtssps", "wtssall"] + [b[3] for b in BELIEFS.values() if b[2] == "GSS"]
+    an["race"] = pd.to_numeric(a.VCF0106, errors="coerce")                    # 1 white, 2 Black, 3 other (3 from 1972)
+    rel = pd.to_numeric(a.VCF0130, errors="coerce")                          # 1 weekly .. 5 never, 7 no religion
+    an["relig"] = rel.map({1: 4, 2: 3, 3: 2, 4: 1, 5: 0, 7: 0})               # 1970-2016
+    gcols = ["year", "cohort", "age", "wtssps", "wtssall", "race", "attend"] + [b[3] for b in BELIEFS.values() if b[2] == "GSS"]
     g = pd.read_parquet(os.path.join(RAW, "gss_all.parquet"), columns=[c for c in dict.fromkeys(gcols)])
     g["w"] = g.wtssps.fillna(g.wtssall).fillna(1.0)
     g.loc[g.cohort > 2010, "cohort"] = np.nan
+    g["relig"] = g["attend"]                                                  # 0 never .. 8 more than weekly
     return {"ANES": an, "GSS": g}
 
 
@@ -104,6 +108,75 @@ def loading(df, d, src, col):
     return full, {int(a): round(float(b), 3) for a, b in zip(yrs, vals)}
 
 
+RACES = (1, 2, 3)
+
+
+def _smooth_years(yrs, vals, bw=4.0, hold=False):
+    yrs, vals = np.asarray(yrs, float), np.asarray(vals, float)
+    ok = ~np.isnan(vals); yrs, vals = yrs[ok], vals[ok]
+    full = np.full(len(YEARS), np.nan)
+    if len(yrs) < 2: return full
+    sm = np.array([np.average(vals, weights=np.exp(-0.5 * ((yrs - y) / bw) ** 2)) for y in yrs])
+    m = (YEARS >= yrs.min()) & (YEARS <= yrs.max())
+    full[m] = np.interp(YEARS[m], yrs, sm)
+    if hold:                                      # hold the first/last value outside the observed span
+        full[YEARS < yrs.min()] = sm[0]; full[YEARS > yrs.max()] = sm[-1]
+    return full
+
+
+def factors(df, d, src):
+    """race shifts (probit, per group) and within-race correlations with party and religiosity."""
+    pc, f = PARTY[src]
+    x = df.loc[d.index]
+    p = pd.to_numeric(x[pc], errors="coerce")
+    p = p.where(p.isin(range(1, 8)) if src == "ANES" else p.isin(range(0, 7)))
+    z = pd.DataFrame({"year": x.year, "y": d.y, "w": x.w, "race": x.race, "p": f(p), "a": x.relig})
+    shifts = {g: [] for g in RACES}; rp, ra, yrs = [], [], []
+    for yr, q in z.groupby("year"):
+        if len(q) < 200: continue
+        yrs.append(yr)
+        pall = np.clip(np.average(q.y, weights=q.w), 1e-3, 1 - 1e-3)
+        for g in RACES:
+            qg = q[q.race == g]
+            shifts[g].append(norm.ppf(np.clip(np.average(qg.y, weights=qg.w), 1e-3, 1 - 1e-3)) - norm.ppf(pall) if len(qg) >= 60 else np.nan)
+        # within-race: demean by race group
+        def wr(col):
+            qq = q.dropna(subset=[col, "race"])
+            if len(qq) < 200 or qq[col].std() == 0: return np.nan
+            yy = qq.y - qq.groupby("race").y.transform("mean"); cc = qq[col] - qq.groupby("race")[col].transform("mean")
+            return float(np.corrcoef(yy, cc)[0, 1])
+        rp.append(wr("p")); ra.append(wr("a"))
+    return ({g: _smooth_years(yrs, shifts[g], bw=1.5, hold=True) for g in RACES},
+            _smooth_years(yrs, rp, hold=True), _smooth_years(yrs, ra, hold=True))
+
+
+def rho_fg(dfs):
+    """within-race correlation of party (+Rep) with religiosity, by year: the 'God gap'."""
+    out = {}
+    for src, df in dfs.items():
+        pc, f = PARTY[src]
+        p = pd.to_numeric(df[pc], errors="coerce")
+        p = p.where(p.isin(range(1, 8)) if src == "ANES" else p.isin(range(0, 7)))
+        z = pd.DataFrame({"year": df.year, "p": f(p), "a": df.relig, "race": df.race}).dropna()
+        for yr, q in z.groupby("year"):
+            if len(q) < 300: continue
+            pp = q.p - q.groupby("race").p.transform("mean"); aa = q.a - q.groupby("race").a.transform("mean")
+            out.setdefault(int(yr), []).append(float(np.corrcoef(pp, aa)[0, 1]))
+    yrs = sorted(out)
+    return _smooth_years(yrs, [np.mean(out[y]) for y in yrs], hold=True), {y: round(float(np.mean(out[y])), 3) for y in yrs}
+
+
+def race_shares(dfs):
+    """share of each race group by birth cohort (pooled surveys, weighted), smoothed over cohorts."""
+    z = pd.concat([d[["cohort", "race", "w"]] for d in dfs.values()]).dropna()
+    out = np.zeros((len(COHORTS), 3))
+    for i, c in enumerate(COHORTS):
+        k = np.exp(-0.5 * ((z.cohort.values - c) / 4.0) ** 2) * z.w.values
+        for j, g in enumerate(RACES): out[i, j] = (k * (z.race.values == g)).sum()
+        out[i] /= max(out[i].sum(), 1e-9)
+    return out
+
+
 def dust(dfs):
     """real respondents per survey year as quantile positions: party (x), and trust-type answer (y)."""
     rng = np.random.default_rng(4)
@@ -128,19 +201,26 @@ def dust(dfs):
 
 def run():
     dfs = load()
-    meta, surf, load_, loads_raw = {}, {}, {}, {}
+    meta, surf, load_, loads_raw, extra = {}, {}, {}, {}, {}
     for k, (lab, kind, src, col, yes, valid, q) in BELIEFS.items():
         s, d, nn = series(dfs[src], col, set(yes), set(valid))
         yrs = sorted(s)
         S = interp_years(surface(d, yrs), yrs)
         L, lr = loading(dfs[src], d, src, col)
+        sh_, RP, RA = factors(dfs[src], d, src)
+        for g in RACES: extra[f"D_{k}_{g}"] = sh_[g].astype(np.float32)
+        extra[f"RP_{k}"] = RP.astype(np.float32); extra[f"RA_{k}"] = RA.astype(np.float32)
         meta[k] = dict(label=lab, kind=kind, source=src, column=col, question=q, share=s, n=nn, years=yrs, party_r=lr)
         surf[k] = S.astype(np.float32); load_[k] = L.astype(np.float32)
         print(f"{k:9s} {src} {yrs[0]}-{yrs[-1]} ({len(yrs)} surveys)  first {100*s[yrs[0]]:.0f}%  last {100*s[yrs[-1]]:.0f}%  "
               f"r(party) {next(iter(lr.values()), float('nan')):+.2f} -> {list(lr.values())[-1]:+.2f}")
     os.makedirs(OUT, exist_ok=True)
-    json.dump(dict(years=YEARS.tolist(), cohorts=COHORTS.tolist(), beliefs=meta), open(os.path.join(OUT, "beliefs.json"), "w"), indent=1)
-    np.savez_compressed(os.path.join(OUT, "surfaces.npz"), **{f"S_{k}": v for k, v in surf.items()}, **{f"L_{k}": v for k, v in load_.items()})
+    rho, rho_raw = rho_fg(dfs)
+    print("God gap, within-race corr(party +Rep, religiosity):", {y: v for y, v in rho_raw.items() if y % 8 == 0 or y in (1970, 1972, 2024)})
+    meta_extra = dict(rho_fg=rho_raw)
+    json.dump(dict(years=YEARS.tolist(), cohorts=COHORTS.tolist(), beliefs=meta, **meta_extra), open(os.path.join(OUT, "beliefs.json"), "w"), indent=1)
+    np.savez_compressed(os.path.join(OUT, "surfaces.npz"), **{f"S_{k}": v for k, v in surf.items()}, **{f"L_{k}": v for k, v in load_.items()},
+                        **extra, rhoFG=rho.astype(np.float32), race_share=race_shares(dfs).astype(np.float32))
     np.save(os.path.join(OUT, "dust.npy"), dust(dfs))
 
 

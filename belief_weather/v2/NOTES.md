@@ -38,3 +38,36 @@ python -m v2.act4 anim abany   # 960×540 preview, 1952 -> 2024
 - Pre-1972 coverage is thin (ANES only: party, trust, efficacy, isolationism, school integration).
 - ANES ends in 2016 in this mirror.
 - Gallup, Pew, Roper and ICPSR are all blocked from this container.
+
+## Factors and fronts (second pass)
+
+**Model.** The model is now two latent traits plus race.
+- Traits:
+  - F (partisan)
+  - G (religiosity, anchored to attendance)
+- corr(F, G) follows the measured party–religion link per year: about +0.03 in the 1970s, about +0.2 by 2022.
+- Race is drawn from the cohort race mix. Race shifts party and belief thresholds by measured within-cohort probit gaps.
+- Belief loadings come from within-race correlations with party and religiosity.
+
+**Fit.** Mean |error| is 1.9 pts (max 6.0) over 441 belief-years. Black/white Democratic share of partisans, model vs data:
+- 1968: 96/54 vs 97/58
+- 2016: 94/43 vs 92/44
+- 1956: 66 vs 74. This is the known miss. The race shift is held backward from the earliest data and smoothed, so the pre-1964 gap is understated.
+
+**Lenses** (vertical axis; x stays partisan rank):
+- race lanes, 1952–72
+- latent religiosity, 1975–98
+- trust, 2001 on
+
+Morphs between lenses take 3 years. The trust lens uses a tanh squash, so coarse 4-point items don't pile up at the floor.
+
+**Event fronts** are annotations, not model inputs.
+- Time slows to about 1/4 speed around each event.
+- A light band sweeps the cloud, and the event line brightens in THE RECORD.
+- The aftermath card lists up to two measured departures from an 8-year kernel trend that are larger than 2 SE (design effect 1.5).
+  - The window is within 2 years after the event.
+  - Each departure is assigned only to the most recent prior event.
+  - Series endpoints are excluded.
+- Labelled "timing, not proof of cause". Some pairings are coincidental by construction (e.g. Obergefell → defense spending). That is the point of the label.
+
+Run: `python -m v2.lib.beliefs && python -m v2.lib.synth && python -m v2.act4 anim abany`
