@@ -15,6 +15,17 @@
       "source": "dispersal",
       "notes": "Narration is on-screen text. Sources and fact check: dispersal/FACTS.md",
       "file": "dispersal.mp4"
+    },
+    {
+      "slug": "belief-weather",
+      "title": "Belief Weather",
+      "year": 2026,
+      "logline": "Beliefs drift, oscillate, split and sometimes flip all at once. One continuous camera, six timescales, from a single mind to 10,000 years.",
+      "summary": "A data film built entirely in code. A population's beliefs as a cloud of points, followed from hours to millennia: a belief network settling inside one head, tipping points between people, the midterm thermostat, the vanishing second dimension in Congress, a generation changing its mind, and a 10,000-year dataset whose answer flipped when its gaps were treated honestly. It ends on a new force entering the system now. Every shot is tagged DATA or MODEL, and the evidence gets thinner the further back it looks.",
+      "poster_time": 33.0,
+      "source": "belief_weather",
+      "notes": "Narration: Kokoro-82M (open-weights TTS), voice 'George'. Sources and fact check: belief_weather/FACTS.md",
+      "file": "belief-weather.mp4"
     }
   ]
 }
