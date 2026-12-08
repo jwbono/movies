@@ -87,3 +87,37 @@ Run: `python -m v2.lib.beliefs && python -m v2.lib.synth && python -m v2.act4 an
   - Fail: oil/Nixon (7%), Iraq (5.3%), Gulf War (6%), Obergefell (11%), 2008 crisis (14%).
   - Dobbs: too recent to judge.
   - Caveat: a top-5% move in the window after an event is still timing, not cause, and with 13 events and 2-year windows, one or two passes would be expected by chance.
+
+## Act V: the pull-back (prototype)
+
+`python -m v2.lib.congress && python -m v2.lib.ngram_fetch && python -m v2.lib.ngram && python -m v2.act5 anim`
+
+This act is DATA only, with no model. One time axis zooms out: 90 years → 240 years → 12,500 years. The witnesses change at each step:
+
+| Instrument | Source | Notes |
+|---|---|---|
+| Surveys | ANES/GSS (Act IV) | Opening callback: trust 76% (1958) and same-sex acceptance |
+| Roll calls | Voteview `HSall_members.csv`, all 119 Congresses, House + Senate, 50,730 member-terms | Two largest parties per Congress. "Between the parties" counts members of either major party who sit past the other party's most extreme member on dim 1. |
+| Words in print | Google Books Ngram v3 (2020) English 1-grams, streamed (~10 GB) and filtered to 70 words, all case variants summed, per million tokens, 5-yr smoothing | `v2/data/ngram_raw/` (gitignored) |
+| Coded history | Seshat moralizing gods (same data as v1 s6) | 30 regions; 131 of 151 "absent" codes are "unknown" in the source |
+
+**Facts on screen (all computed from the data):**
+- Roll calls:
+  - 128–213 members sit between the parties in 1839–53.
+  - The party gap is 0.83 in 1895 vs 0.91 in 2025.
+  - 161–249 members sit between the parties in 1937–79; zero from 2005 (2 in 2009).
+- Words in print:
+  - Volumes per year: 15,778 in 1850; 221,835 in 2000.
+  - "rights" passes "duty" in 1945; "honor" passes "honour" in 1866.
+  - "God" bottoms out in 1978, then triples by 2017.
+
+**Honesty notes:**
+- DW-NOMINATE dim 1 is not the same issue space across centuries. The card says so.
+- Ngram counts reflect corpus composition: one copy per edition, shifting genre and national mix (Pechenick, Danforth & Dodds 2015). "honour → honor" is shown as an instrument effect. The post-1978 rise of "God" is shown as "can't tell belief from what got scanned".
+- The Ngram tail after ~2010 is noisy (e.g. "hell", "luck", "chance" all jump). Only "God" is featured there, with that caveat.
+- Gallup's first polls date from 1935. ANES starts in 1948. The ladder's "~1,700 people per survey" is the mean ANES/GSS party-ID n.
+
+**Gaps:**
+- No Ngram cross-check against the surveys yet. A natural one: "homosexual"/"gay" in print vs GSS acceptance.
+- Senate and House are pooled.
+- Third parties are grey and not counted in overlap.

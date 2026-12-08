@@ -6,3 +6,4 @@ audio/
 __pycache__/
 v2/out/
 v2/data/synth.npz
+v2/data/ngram_raw/
