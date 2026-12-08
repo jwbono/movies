@@ -50,8 +50,10 @@ if __name__ == "__main__":
         meta, s, dust = act4.load()
         def draw(yf):
             _, ctx = act4.surface(0.25); act4.draw(ctx, meta, s, dust, yf, "auto", 0.25)
+        def summ(_):
+            _, ctx = act4.surface(0.25); act4.summary(ctx, meta)
         times = [(y, draw) for y in act4.timeline(fps=4)]
-        found = run(act4, times, zones=[(act4.PANEL_X - 20, 1900, "panel")])
+        found = run(act4, times, zones=[(act4.PANEL_X - 20, 1900, "panel")]); found.update(run(act4, [(9999.0, summ)]))
     elif which == "act2":
         S = act2.simulate(); F = act2.facts(S)
         def draw(t):

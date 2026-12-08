@@ -156,3 +156,46 @@ Rule: one question per frame, and every label sits on what it labels.
 - **Timing:** people's own leanings drift slowly (generational turnover). With no push, the population tips in yr 50. The same push in yr 10 fades (still tips in yr 50). In yr 30 it tips by yr 33, 18 years early.
 - **Is it real?** The card: tipping is easy to model and hard to prove. The one experiment cited (Centola et al. 2018: a committed ~25% overturned a convention in lab groups) is a naming game, not political belief. Real-opinion hysteresis is not established here; Act IV is where to look.
 - Everything is tuned to make the mechanisms visible (shock sizes, β). Nothing is fitted to data.
+
+## Act IV: did it come back?
+
+For each event whose biggest move beat 95% of ordinary years, take that series and read three levels:
+- **before:** the mean of the surveys in the 4 years before the event (8 years if there are none).
+- **at the move:** the unusual year.
+- **later:** the mean of the surveys 4–8 years after the event.
+
+retained = (later − before) / (move − before). The verdicts:
+
+| retained | verdict |
+|---|---|
+| < 0 | came back, and further |
+| < ⅓ | came back |
+| < ⅔ | partly |
+| ≤ 4/3 | stayed |
+| above that | kept going |
+
+If the move barely differs from the level before (< 4 pts), the verdict is "no jump".
+
+| Event | Series | Before → move → later | Verdict |
+|---|---|---|---|
+| JFK/CRA | trust | 76 → 78 → 59 | no jump (the unusual move was against a falling trend) |
+| Vietnam | trust | 78 → 68 → 54 | kept going |
+| MLK/RFK | school integration | 52 → 61 → 38 | came back, and further |
+| Iran | defense too low | 27 → 60 → 16 | came back, and further |
+| Berlin Wall | officials care | 41 → 23 → 23 | stayed |
+| 9/11 | trust | 42 → 55 → 30 | came back, and further |
+| COVID | legal marijuana | — | too soon |
+
+Headline: **of 5 moves we can follow, 3 came back.**
+
+Caveats:
+- The "later" level is often 1–2 surveys.
+- "Kept going"/"stayed" can't tell an event's lasting effect from a trend that was already under way (trust was falling through the late 60s–70s for many reasons).
+- Picking the biggest mover per event is post hoc.
+- The schools question's wording and context changed across the 70s.
+- This tests aggregate persistence, not Act III's hysteresis mechanism.
+
+On screen:
+- A third line on the event card.
+- The timeline slows/holds so 3-line cards stay up ≥ 3.2 s.
+- A 10 s end card lists every row (DATA tag).

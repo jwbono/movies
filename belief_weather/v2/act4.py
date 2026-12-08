@@ -79,23 +79,46 @@ SHORT = {"dem": "Democratic ID", "trust": "trust in govt", "care": "officials ca
          "abany": "abortion for any reason", "cappun": "death penalty", "attend": "weekly attendance", "isol": "stay out of world affairs"}
 _AFTER = None
 MIN_PTS = 0.04
+def _series(meta, k):
+    b = meta["beliefs"][k]
+    sh = {int(a): v for a, v in b["share"].items()}; nn = {int(a): v for a, v in b["n"].items()}
+    ys = np.array(sorted(sh)); return ys, np.array([sh[y] for y in ys]), np.array([nn[y] for y in ys])
+
+
+def came_back(meta, ey, k, a):
+    """did it come back? level before the event (surveys up to 4 yrs before, else 8), at the unusual move (year a),
+    and 4-8 yrs after the event. retained = (later - before) / (move - before)."""
+    ys, vs, _ = _series(meta, k)
+    pre = (ys >= ey - 4) & (ys <= ey)
+    if not pre.any(): pre = (ys >= ey - 8) & (ys <= ey)
+    late = (ys >= ey + 4) & (ys <= ey + 8)
+    bef, pk = vs[pre].mean(), vs[ys == a][0]
+    out = dict(key=k, before=bef, peak=pk, peak_year=int(a), later=None, later_years=[int(y) for y in ys[late]])
+    if not late.any(): out["verdict"] = "too soon to tell"; return out
+    lat = vs[late].mean(); out["later"] = lat; J = pk - bef
+    if abs(J) < MIN_PTS: out["verdict"] = "no jump from the level before"; return out
+    r = (lat - bef) / J; out["retained"] = r
+    out["verdict"] = ("came back, and further" if r < 0 else "came back" if r < 1 / 3 else "partly came back" if r < 2 / 3
+                      else "stayed" if r <= 4 / 3 else "kept going")
+    return out
+
+
 def aftermath(meta):
-    """per event: measured departures from an 8-yr trend (> 2 SE and >= 4 pts) in the 2 years after it, plus the
-    base rate: how many such departures an average 2-year span holds with no event attached (DATA)."""
+    """per event: measured departures from an 8-yr trend (> 2 SE and >= 4 pts) in the 2 years after it, ranked against
+    all year-to-trend residuals; for the biggest one, whether it came back (DATA)."""
     global _AFTER
     if _AFTER is not None: return _AFTER
     pts, meas = [], []
     for k, b in meta["beliefs"].items():
         if k == "dem_g": continue
-        sh = {int(a): v for a, v in b["share"].items()}; nn = {int(a): v for a, v in b["n"].items()}
-        ys = np.array(sorted(sh)); vs = np.array([sh[y] for y in ys])
+        ys, vs, ns = _series(meta, k)
         if len(ys) < 5: continue
         tr = np.array([np.average(vs, weights=np.exp(-0.5 * ((ys - y) / 8.0) ** 2)) for y in ys])
-        for a, v, t_ in zip(ys[1:-1], vs[1:-1], tr[1:-1]):
-            se = math.sqrt(max(v * (1 - v), 0.01) / nn[a]) * 1.5
+        for a, v, t_, n in zip(ys[1:-1], vs[1:-1], tr[1:-1], ns[1:-1]):
+            se = math.sqrt(max(v * (1 - v), 0.01) / n) * 1.5
             meas.append((a, abs(v - t_)))
             if abs(v - t_) > max(2 * se, MIN_PTS):
-                pts.append((a, abs(v - t_), f"{SHORT.get(k, b['label'].lower())} {100 * (v - t_):+.0f} ({a})", v > t_))
+                pts.append((a, abs(v - t_), f"{SHORT.get(k, b['label'].lower())} {100 * (v - t_):+.0f} ({a})", v > t_, k))
     allres = np.sort([r for _, r in meas])
     _AFTER = {}
     for ey, el in EVENTS:
@@ -104,7 +127,8 @@ def aftermath(meta):
         n_m = sum(1 for y, _ in meas if mine(y))
         # rank of the event's largest move among all 1,000-odd year-to-trend residuals
         top = 1 - np.searchsorted(allres, own[0][1]) / len(allres) if own else None
-        _AFTER[ey] = (top, n_m, [x[2:] for x in own[:2]])
+        back = came_back(meta, ey, own[0][4], own[0][0]) if own and top <= 0.05 else None
+        _AFTER[ey] = (top, n_m, [x[2:4] for x in own[:2]], back)
     return _AFTER
 
 
@@ -194,7 +218,7 @@ def draw(ctx, meta, s, dust, yf, spot, scale):
         end = min(ey + 2.8, EVENTS[i_e + 1][0] if i_e + 1 < len(EVENTS) else 9999)
         if not (ey <= yf < end): continue
         a = clamp((yf - ey) / 0.3) * clamp((end - yf) / 0.3)          # each card fully out before the next comes in
-        top, n_m, lines_ = aft[ey]
+        top, n_m, lines_, back = aft[ey]
         hot = top is not None and top <= 0.05
         text(ctx, f"{int(ey)}  {el}", 300, 204, 30, GOLD, a, SANS)
         b2 = a * clamp((yf - ey - 0.4) / 0.3)
@@ -204,8 +228,41 @@ def draw(ctx, meta, s, dust, yf, spot, scale):
             if ey == 2020.2: msg += " · GSS went online"
         else: msg = "no survey moved more than in an ordinary year"
         text(ctx, msg, 300, 244, 28, INK if hot else MUTED, b2, SANS_L)
+        if back is not None:
+            text(ctx, back_line(back), 300, 284, 28, MUTED, b2, SANS_L)
     window(ctx, meta, yf, era)
     tag(ctx, "MODEL", "SIMULATED POPULATION", "each dot a simulated adult, fitted to ANES + GSS · right panel and events: DATA", 1.0)
+
+
+def back_line(bk):
+    nm = SHORT.get(bk["key"], bk["key"])
+    if bk["later"] is None: return "did it come back? too soon to tell"
+    v = bk["verdict"].replace(", and further", "")
+    return (f"{100 * bk['before']:.0f}% before → {100 * bk['peak']:.0f}% → {100 * bk['later']:.0f}%"
+            f" by {bk['later_years'][-1]}: {v}")
+
+
+def summary(ctx, meta, a=1.0):
+    """end card: every event whose move beat chance, and whether it came back (DATA)."""
+    aft = aftermath(meta)
+    rows = [(ey, el, aft[ey][3]) for ey, el in EVENTS if aft[ey][3] is not None]
+    judged = [r for r in rows if r[2]["later"] is not None and "retained" in r[2]]
+    nback = sum(1 for r in judged if r[2]["retained"] < 1 / 3)
+    text(ctx, "DID IT COME BACK?", 64, 72, 28, MUTED, a, MONO, track=2)
+    text(ctx, f"Of {len(judged)} unusual moves we can follow, {nback} came back", 64, 128, 40, INK, a, SANS)
+    text(ctx, "level before the event → at the unusual move → 4–8 years later", 64, 174, 30, MUTED, a, SANS_L)
+    y = 270
+    for ey, el, bk in rows:
+        text(ctx, f"{int(ey)}", 64, y, 28, GOLD, a, MONO)
+        text(ctx, el, 160, y, 28, INK, a, SANS)
+        text(ctx, SHORT.get(bk["key"], bk["key"]), 640, y, 28, MUTED, a, SANS_L)
+        nums = f"{100 * bk['before']:.0f}% → {100 * bk['peak']:.0f}%" + (f" → {100 * bk['later']:.0f}%" if bk["later"] is not None else " → ?")
+        text(ctx, nums, 1080, y, 28, INK, a, MONO)
+        text(ctx, bk["verdict"], 1440, y, 28, INK if bk["verdict"].startswith("came back") else MUTED, a, SANS_L)
+        y += 82
+    text(ctx, "each line: one survey series, the biggest mover after that event · a move after an event is timing, not proof of cause",
+         64, y + 20, 26, MUTED, a, SANS_L)
+    tag(ctx, "DATA", "ANES + GSS", "only events whose move beat 95% of ordinary years", a)
 
 
 def still(year, spot="homosex", scale=1.0):
@@ -217,12 +274,23 @@ def still(year, spot="homosex", scale=1.0):
 
 
 def timeline(fps=30, base=2.4):
-    """year as a function of frame: constant speed, slowing to ~1/4 around each event front."""
+    """year as a function of frame: constant speed, slowing to ~1/4 around each event front, ~1/10 when the
+    event card carries a did-it-come-back line (three lines to read)."""
+    meta = json.load(open(os.path.join(D, "beliefs.json"))); aft = aftermath(meta)
     ys, y = [], 1952.0
     while y < 2024.0:
         ys.append(y)
-        slow = max([math.exp(-0.5 * ((y - e - 0.9) / 0.9) ** 2) for e, _ in EVENTS] + [0])
-        y += base * (1 - 0.75 * slow) / fps
+        slow = max([(0.9 if aft[e][3] is not None else 0.75) * math.exp(-0.5 * ((y - e - 0.9) / 0.9) ** 2) for e, _ in EVENTS] + [0])
+        y += base * (1 - slow) / fps
+    # hold the frame where a three-line card would otherwise be on screen for under ~3 s
+    for i, (e, _) in enumerate(EVENTS):
+        if aft[e][3] is None: continue
+        end = min(e + 2.8, EVENTS[i + 1][0] if i + 1 < len(EVENTS) else 9999)
+        lo, hi = e + 0.7, end - 0.3
+        n = sum(1 for v in ys if lo <= v < hi); need = int(3.2 * fps) - n
+        if need > 0:
+            mid = 0.5 * (lo + hi); j = next(k for k, v in enumerate(ys) if v >= mid)
+            ys = ys[:j] + [ys[j]] * need + ys[j:]
     return ys + [2024.0] * (2 * fps)
 
 
@@ -236,6 +304,9 @@ def anim(spot="auto", scale=0.5, fps=30):
     for yf in timeline(fps):
         surf, ctx = surface(scale)
         draw(ctx, meta, s, dust, yf, spot, scale)
+        surf.flush(); ff.stdin.write(bytes(surf.get_data()))
+    for i in range(int(10 * fps)):                                  # end card: did it come back?
+        surf, ctx = surface(scale); summary(ctx, meta, clamp(i / (0.8 * fps)))
         surf.flush(); ff.stdin.write(bytes(surf.get_data()))
     ff.stdin.close(); ff.wait(); return p
 
@@ -394,5 +465,11 @@ def featured_map(scale=1.0):
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     if sys.argv[1] == "map": print(weather_map()); print(featured_map())
+    elif sys.argv[1] == "summary":
+        meta, _, _ = load(); surf, ctx = surface(1.0); summary(ctx, meta); surf.flush()
+        p = os.path.join(OUT, "act4_summary.png"); surf.write_to_png(p); print(p)
+        for ey, el in EVENTS:
+            bk = aftermath(meta)[ey][3]
+            if bk: print(int(ey), el, back_line(bk), round(bk.get("retained", float("nan")), 2))
     elif sys.argv[1] == "anim": print(anim(*(sys.argv[2:3] or ["auto"])))
-    else: print(still(int(sys.argv[2]), *(sys.argv[3:4] or ["homosex"])))
+    else: print(still(float(sys.argv[2]), *(sys.argv[3:4] or ["homosex"])))
