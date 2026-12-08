@@ -30,3 +30,11 @@ Each `[F#]` in `script/scenes.yaml` resolves here. **Check** says how each claim
 
 ## Data provenance
 See `NOTES.md` and the output of `python3 build.py data`.
+
+## v2 · Acts I–II
+
+| Claim | Status | Source |
+|---|---|---|
+| Wood & Porter: 52 issues, 10,100+ subjects, no backfire | verified | https://www.doi.org/10.1007/s11109-018-9443-y (Political Behavior 41:135–163, 2019) |
+| Guess & Coppock: three large survey experiments, no backlash; both sides move similarly | verified | https://alexandercoppock.com/guess_coppock_2020.html (BJPolS 50(4):1497–1515, 2020) |
+| Shalizi & Thomas: homophily and contagion are generically confounded in observational social network studies | verified | https://www.arxiv.org/abs/1004.4704 (Sociological Methods & Research 40(2):211–239, 2011) |

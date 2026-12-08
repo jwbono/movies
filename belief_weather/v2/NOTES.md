@@ -137,3 +137,13 @@ Rule: one question per frame, and every label sits on what it labels.
   - The overlap bars appear only while they're discussed, and each word line only during its beat.
   - The source moves into the tag (one per instrument).
   - The Seshat dots are crisp, and the earlier instruments collapse to a labelled sliver.
+
+## Acts I and II (prototypes)
+
+**Act I** (`v2/act1.py`, 84 s, MODEL). A belief is a curve (best guess + certainty). The same news reaches open, settled and motivated minds; the motivated mind moves least. A "backfire" mind (moving away) is shown and then checked: survey experiments mostly find no backfire (Wood & Porter 2019; Guess & Coppock 2020). Then a stream of mixed news: open minds converge on the truth, motivated minds keep a gap (1.60 → 0.95). This is a Bayesian sketch, not fitted to data.
+
+**Act II** (`v2/act2.py`, 100 s, MODEL). 260 people on a spatial network (kNN, k=5, plus 20 long ties; mean degree 6.2).
+- Influence (Friedkin–Johnsen, stubbornness 0.2, step 0.15) takes neighbour agreement from r 0.01 to 0.63 with no news arriving. Pure averaging (DeGroot) also reaches high r but greys everyone out; stubbornness keeps the spread.
+- Nudge: shifting 12 central people's anchors moves 32 people by > 0.05. The total shift is 0.99× the push: the network spreads it, but does not amplify it. The card says so.
+- Triptych: influence / homophily (views fixed; people drift toward similar neighbours, ties re-made with whoever is near) / shared local news (7 regional outlets). Each run stops when r reaches 0.6. **They are matched on r by construction.** That is the point (the same summary from different causes), not a finding.
+- Caveat: the panels do not look identical. Influence shrinks the spread, sorting keeps the extremes, and outlets shift the mean. With a before-snapshot or panel data you could tell them apart. The claim (Shalizi & Thomas 2011) is about observational cross-sections without strong assumptions.
