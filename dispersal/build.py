@@ -20,11 +20,27 @@ import yaml
 import cairo
 
 OUT = os.path.join(ROOT, "out")
+# Alternate cuts: DISPERSAL_SCRIPT=<stem> loads script/<stem>.yaml and keeps its renders, score and output apart.
+STEM = os.environ.get("DISPERSAL_SCRIPT", "scenes")
+TAG = "dispersal" if STEM == "scenes" else STEM
+SCENES_OUT = os.path.join(SCENES_OUT if STEM == "scenes" else f"scenes_{STEM}")
 QUAL = {"low": dict(scale=0.5, crf=23), "high": dict(scale=1.0, crf=18)}
 
 
 def load_script():
-    script = yaml.safe_load(open(os.path.join(ROOT, "script", "scenes.yaml")))
+    script = yaml.safe_load(open(os.path.join(ROOT, "script", f"{STEM}.yaml")))
+    if STEM != "scenes":
+        # Entries can reuse a v2 scene module: {id, module, offset, duration, beats (overrides)}.
+        base = {sc["id"]: sc for sc in yaml.safe_load(open(os.path.join(ROOT, "script", "scenes.yaml")))["scenes"]}
+        for sc in script["scenes"]:
+            mod = sc.get("module", sc["id"])
+            sc.setdefault("captions", [])
+            if mod in base:
+                full = dict(base[mod]); full["captions"] = []
+                full["beats"] = {**full.get("beats", {}), **sc.get("beats", {})}
+                if "full_duration" in sc: full["duration"] = sc["full_duration"]
+                sc["full"] = full; sc["beats"] = full["beats"]
+        return script
     tp = os.path.join(ROOT, "script", "caption_timing.json")
     if os.path.exists(tp):   # written by `build.py tts`: captions re-timed to the voice
         timing = json.load(open(tp))
@@ -48,8 +64,8 @@ _MODS, _STATE = {}, {}
 def scene_mod(sc):
     sid = sc["id"]
     if sid not in _MODS:
-        _MODS[sid] = importlib.import_module(f"scenes.{sid}")
-        _STATE[sid] = _MODS[sid].setup(sc)
+        _MODS[sid] = importlib.import_module(f"scenes.{sc.get('module', sid)}")
+        _STATE[sid] = _MODS[sid].setup(sc.get("full", sc))
     return _MODS[sid], _STATE[sid]
 
 
@@ -61,7 +77,7 @@ def draw_frame(sc, t, scale):
     fo = cairo.FontOptions(); fo.set_antialias(cairo.ANTIALIAS_GRAY); fo.set_hint_style(cairo.HINT_STYLE_NONE)
     fo.set_hint_metrics(cairo.HINT_METRICS_OFF); ctx.set_font_options(fo)
     mod, st = scene_mod(sc)
-    mod.frame(ctx, t, sc, st, scale)
+    mod.frame(ctx, t + sc.get("offset", 0), sc.get("full", sc), st, scale)
     surf.flush()
     post(surf, t)
     return surf
@@ -114,7 +130,7 @@ def _render_chunk(args):
 def cmd_render(a):
     script = load_script()
     fps = script["fps"]
-    os.makedirs(os.path.join(OUT, "scenes"), exist_ok=True)
+    os.makedirs(os.path.join(SCENES_OUT), exist_ok=True)
     want = a.scenes.split(",") if a.scenes else [s["id"] for s in script["scenes"]]
     jobs, per_scene = [], {}
     for sc in script["scenes"]:
@@ -124,7 +140,7 @@ def cmd_render(a):
         b = [round(i * n / k) for i in range(k + 1)]
         parts = []
         for i in range(k):
-            pth = os.path.join(OUT, "scenes", f"{sc['id']}_{a.quality}_{i:03d}.mp4")
+            pth = os.path.join(SCENES_OUT, f"{sc['id']}_{a.quality}_{i:03d}.mp4")
             jobs.append((sc["id"], b[i], b[i + 1], a.quality, pth)); parts.append(pth)
         per_scene[sc["id"]] = parts
     t0 = time.time()
@@ -133,10 +149,10 @@ def cmd_render(a):
             print(f"\r  chunks {i + 1}/{len(jobs)}  {time.time() - t0:.0f}s", end="", flush=True)
     print()
     for sid, parts in per_scene.items():
-        lst = os.path.join(OUT, "scenes", f"{sid}_{a.quality}.txt")
+        lst = os.path.join(SCENES_OUT, f"{sid}_{a.quality}.txt")
         open(lst, "w").write("".join(f"file '{os.path.basename(p)}'\n" for p in parts))
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy",
-                        os.path.join(OUT, "scenes", f"{sid}_{a.quality}.mp4")], check=True)
+                        os.path.join(SCENES_OUT, f"{sid}_{a.quality}.mp4")], check=True)
         for p in parts: os.remove(p)
         os.remove(lst)
         print("  scene", sid, "ok")
@@ -192,14 +208,14 @@ def write_srt(script, path):
 
 def cmd_mux(a):
     script = load_script()
-    lst = os.path.join(OUT, "scenes", f"all_{a.quality}.txt")
+    lst = os.path.join(SCENES_OUT, f"all_{a.quality}.txt")
     open(lst, "w").write("".join(f"file '{s['id']}_{a.quality}.mp4'\n" for s in script["scenes"]))
     video = os.path.join(OUT, f"_video_{a.quality}.mp4")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", video], check=True)
-    srt = write_srt(script, os.path.join(OUT, "dispersal.srt"))
-    score = os.path.join(ROOT, "music", "score.wav")
+    srt = write_srt(script, os.path.join(OUT, f"{TAG}.srt"))
+    score = os.path.join(ROOT, "music", "score.wav" if STEM == "scenes" else f"score_{STEM}.wav")
     narr = os.path.join(ROOT, "audio", "narration.wav")
-    out = os.path.join(OUT, f"dispersal_{a.quality}.mp4")
+    out = os.path.join(OUT, f"{TAG}_{a.quality}.mp4")
     inputs = ["-i", video, "-i", score]
     if os.path.exists(narr):  # music ducks under the narration (sidechain), then loudness-normalize
         inputs += ["-i", narr]
@@ -207,17 +223,20 @@ def cmd_mux(a):
               "[d][n2]amix=inputs=2:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11[a]")
     else:
         fc = "[1:a]loudnorm=I=-16:TP=-1.5:LRA=11[a]"
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-i", srt, "-filter_complex", fc,
-                    "-map", "0:v", "-map", "[a]", "-map", f"{len(inputs) // 2}:s",
-                    "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-c:s", "mov_text",
-                    "-metadata:s:s:0", "language=eng", "-movflags", "+faststart", "-t", f"{scene_starts(script)[1]:.3f}", out], check=True)
+    has_subs = any(sc["captions"] for sc in script["scenes"])
+    subs = ["-i", srt] if has_subs else []
+    smap = ["-map", f"{len(inputs) // 2}:s", "-c:s", "mov_text", "-metadata:s:s:0", "language=eng"] if has_subs else []
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *inputs, *subs, "-filter_complex", fc,
+                    "-map", "0:v", "-map", "[a]", *smap,
+                    "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-movflags", "+faststart", "-t", f"{scene_starts(script)[1]:.3f}", out], check=True)
     os.remove(video); os.remove(lst)
     print(out)
 
 
 def cmd_music(a):
     from lib import music
-    music.build(load_script())
+    if STEM == "scenes": music.build(load_script())
+    else: music.build_from_slices(load_script(), STEM)
 
 
 def cmd_facts(a):

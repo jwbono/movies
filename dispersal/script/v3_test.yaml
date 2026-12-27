@@ -1,0 +1,20 @@
+# v3 test: the first three scenes as picture alone, with intertitle cards between.
+# No text over the picture except what the picture itself carries (labels, telemetry).
+title: Dispersal (v3 test)
+fps: 30
+size: [1920, 1080]
+
+scenes:
+  - {id: s0, name: Cold open, duration: 18}
+
+  - {id: s1, name: Silence, duration: 19, full_duration: 19, beats: {spin1: 16.5}, audio_fade_out: 1.2}
+
+  - {id: c1, module: card, name: Card, duration: 3.6, text: "September 2011."}
+
+  - {id: s2a, module: s2, name: The walk, offset: 0, duration: 44, audio_fade_out: 0.5}
+
+  - {id: c2, module: card, name: Card, duration: 4.2, text: "There were no other wolves in California."}
+
+  - {id: s2b, module: s2, name: The way back, offset: 44, duration: 12, audio_fade_in: 0.6, audio_fade_out: 1.5}
+
+  - {id: c3, module: card, name: Card, duration: 4.5, text: "In 2014, back in Oregon,\nhe had pups."}

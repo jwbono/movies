@@ -281,3 +281,32 @@ def build(script):
     p = os.path.join(ROOT, "music", "score.wav")
     wavfile.write(p, SR, (st * 32767).astype(np.int16))
     print(p, f"{total:.1f}s")
+
+
+def build_from_slices(script, stem):
+    """Score for an alternate cut that reuses v2 scenes: slice the v2 score (music/score.wav) at each
+    segment's source scene and offset; intertitle cards sit in silence."""
+    import yaml
+    base = yaml.safe_load(open(os.path.join(ROOT, "script", "scenes.yaml")))
+    starts, t = {}, 0.0
+    for sc in base["scenes"]:
+        starts[sc["id"]] = t; t += sc["duration"]
+    sr, src = wavfile.read(os.path.join(ROOT, "music", "score.wav"))
+    src = src.astype(np.float32) / 32767
+    parts = []
+    for sc in script["scenes"]:
+        n = int(round(sc["duration"] * SR))
+        mod = sc.get("module", sc["id"])
+        if mod not in starts:
+            parts.append(np.zeros((n, 2), np.float32)); continue
+        i0 = int(round((starts[mod] + sc.get("offset", 0)) * SR))
+        seg = src[i0:i0 + n].copy()
+        if len(seg) < n: seg = np.concatenate([seg, np.zeros((n - len(seg), 2), np.float32)])
+        fi, fo = int(sc.get("audio_fade_in", 0.04) * SR), int(sc.get("audio_fade_out", 0.6) * SR)
+        seg[:fi] *= np.linspace(0, 1, fi)[:, None]
+        seg[n - fo:] *= np.linspace(1, 0, fo)[:, None]
+        parts.append(seg)
+    out = np.concatenate(parts)
+    p = os.path.join(ROOT, "music", f"score_{stem}.wav")
+    wavfile.write(p, SR, (np.clip(out, -1, 1) * 32767).astype(np.int16))
+    print(p, f"{len(out) / SR:.1f}s")
