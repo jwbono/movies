@@ -8,6 +8,7 @@ import numpy as np, cairo
 from scipy.stats import norm
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from lib.core import *
+from v2.lib.spine import ladder
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D, OUT = os.path.join(ROOT, "v2", "data"), os.path.join(ROOT, "v2", "out")
@@ -154,11 +155,8 @@ def spot_at(yf):
     return SPOT_PLAN[-1][1], SPOT_PLAN[-1][1], 0.0
 
 
-def draw(ctx, meta, s, dust, yf, spot, scale):
-    year = int(yf)
-    if spot == "auto":
-        sa, sb, sk = spot_at(yf)
-        spot = sa if sk < 0.5 else sb
+def cloud(s, yf, spot):
+    """where every simulated adult sits and what colour it is in year yf (also used by Act III's hand-off)."""
     pres = _at(s["present"], yf); alive = pres > 0.02
     kd = clamp(yf - 2015.5)                         # party: ANES through 2016, GSS after (1-yr crossfade)
     m_dem = (1 - kd) * np.nan_to_num(_at(s["M_dem"], yf)) + kd * np.nan_to_num(_at(s["M_dem_g"], yf))
@@ -182,6 +180,16 @@ def draw(ctx, meta, s, dust, yf, spot, scale):
     ms = m_s[ok]
     col = np.where(np.isnan(ms)[:, None], np.array([0.55, 0.57, 0.62]), diverge(np.nan_to_num(np.clip(ms / 1.6, -1, 1))))
     conv = np.where(np.isnan(ms), 0.5, 0.35 + 0.65 * np.minimum(np.abs(np.nan_to_num(ms)) / 1.8, 1))
+    return ok, pres, m_dem, m_y, yk, race, X, Y, col, conv, la, lb, lk, cx, cy, sx, sy, lanes
+
+
+def draw(ctx, meta, s, dust, yf, spot, scale):
+    year = int(yf)
+    if spot == "auto":
+        sa, sb, sk = spot_at(yf)
+        spot = sa if sk < 0.5 else sb
+    ok, pres, m_dem, m_y, yk, race, X, Y, col, conv, la, lb, lk, cx, cy, sx, sy, lanes = cloud(s, yf, spot)
+    ms = _at(s[f"M_{spot}"], yf)[ok]
     cv = Canvas(scale)
     cv.points(X, Y, col, 3.6 * pres[ok] * conv, size=6.0)
     cv.blit(ctx, exposure=1.1, glow_amt=0.55)
@@ -231,7 +239,8 @@ def draw(ctx, meta, s, dust, yf, spot, scale):
         if back is not None:
             text(ctx, back_line(back), 300, 284, 28, MUTED, b2, SANS_L)
     window(ctx, meta, yf, era)
-    tag(ctx, "MODEL", "SIMULATED POPULATION", "each dot a simulated adult, fitted to ANES + GSS · right panel and events: DATA", 1.0)
+    ladder(ctx, 3)
+    tag(ctx, "MODEL", "SIMULATED ADULTS", "fitted to ANES + GSS · panel, events: DATA", 1.0)
 
 
 def back_line(bk):
@@ -242,7 +251,7 @@ def back_line(bk):
             f" by {bk['later_years'][-1]}: {v}")
 
 
-def summary(ctx, meta, a=1.0):
+def summary(ctx, meta, a=1.0, rung=3.0):
     """end card: every event whose move beat chance, and whether it came back (DATA)."""
     aft = aftermath(meta)
     rows = [(ey, el, aft[ey][3]) for ey, el in EVENTS if aft[ey][3] is not None]
@@ -262,7 +271,8 @@ def summary(ctx, meta, a=1.0):
         y += 82
     text(ctx, "each line: one survey series, the biggest mover after that event · a move after an event is timing, not proof of cause",
          64, y + 20, 26, MUTED, a, SANS_L)
-    tag(ctx, "DATA", "ANES + GSS", "only events whose move beat 95% of ordinary years", a)
+    ladder(ctx, rung)
+    tag(ctx, "DATA", "ANES + GSS", "events whose move beat 95% of years", a)
 
 
 def still(year, spot="homosex", scale=1.0):
@@ -306,7 +316,7 @@ def anim(spot="auto", scale=0.5, fps=30):
         draw(ctx, meta, s, dust, yf, spot, scale)
         surf.flush(); ff.stdin.write(bytes(surf.get_data()))
     for i in range(int(10 * fps)):                                  # end card: did it come back?
-        surf, ctx = surface(scale); summary(ctx, meta, clamp(i / (0.8 * fps)))
+        surf, ctx = surface(scale); summary(ctx, meta, clamp(i / (0.8 * fps)), 3 + smooth(clamp((i / fps - 6.5) / 3.0)))
         surf.flush(); ff.stdin.write(bytes(surf.get_data()))
     ff.stdin.close(); ff.wait(); return p
 

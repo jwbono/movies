@@ -10,6 +10,7 @@ import math, os, subprocess, sys
 import numpy as np, cairo
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from lib.core import *
+from v2.lib.spine import ladder, person_col
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "v2", "out")
@@ -101,9 +102,13 @@ def beat_one(ctx, t):
     if a <= 0: return
     x0, y0, w, h = 460, 800, 1000, 420
     s = 0.55 - 0.35 * smooth(ramp(t, 2.0, 4.5)) + 0.35 * smooth(ramp(t, 5.0, 7.0))
-    axis(ctx, x0, y0, w, a)
-    curve(ctx, x0, y0, w, h, -0.35, s, INK, a, 3.5, fill=0.12)
     xm = PX(x0, w, -0.35)
+    ca = a * smooth(ramp(t, 1.6, 2.8))                      # the person first, then what's inside: the curve
+    axis(ctx, x0, y0, w, ca)
+    dot(ctx, xm, y0, 9, person_col(-0.35), a)
+    text(ctx, "one person · colour = where their guess sits", xm, y0 + 44, 26, MUTED, a * fade(t, 0.5, 8.4, 0.6, 0.6), SANS_L, anchor="c")
+    a = ca
+    curve(ctx, x0, y0, w, h, -0.35, s, INK, a, 3.5, fill=0.12)
     line(ctx, xm, y0, xm, y0 - h * 1.02, INK, 0.5 * a, 1.2, dash=[5, 6])
     text(ctx, "best guess", xm, y0 - h - 20, 28, INK, a, SANS_L, anchor="c")
     text(ctx, "narrow = sure · wide = unsure", x0 + w, y0 - h * 0.6, 28, MUTED, a, SANS_L, anchor="r")
@@ -130,6 +135,7 @@ def beat_minds(ctx, t):
         curve(ctx, x0, y0, w, h, m0, s0, MUTED, a * dim * 0.6 * move, 2.0, dash=[6, 6])   # where it started
         curve(ctx, x0, y0, w, h, NEWS_X, NEWS_SD, GOLD, a * dim * news_in * (1 - 0.6 * move), 2.0)
         curve(ctx, x0, y0, w, h, m, s, INK, a * dim, 3.5, fill=0.12)
+        dot(ctx, PX(x0, w, m), y0, 8, person_col(m), a * dim)
         if move > 0.98:
             text(ctx, f"moved {m1 - m0:+.2f}", x0, 420, 30, INK, a * dim * smooth(ramp(t, 18.0, 19.0)), MONO)
     if news_in > 0:
@@ -151,7 +157,7 @@ def beat_minds(ctx, t):
             text(ctx, "away from the news", (xa + xb) / 2, y0b - 350, 28, CORAL, bf * (1 - 0.7 * verdict), SANS_L, anchor="c")
         if verdict > 0:
             ctx.save(); ctx.translate(x0 + w2 / 2, y0b - 440); ctx.rotate(-0.04)
-            text(ctx, "RARE IN EXPERIMENTS", 0, 0, 40, CORAL, bf * verdict, MONO, anchor="c", track=2)
+            text(ctx, "RARE IN EXPERIMENTS", 0, 0, 40, INK, bf * verdict, MONO, anchor="c", track=2)
             ctx.restore()
 
 
@@ -165,8 +171,8 @@ def beat_stream(ctx, t, x, traj):
     def XX(i): return x0 + (x1 - x0) * i / n
     def YY(v): return yc - v * sy
     # true value + axis
-    line(ctx, x0, YY(TRUE), x1, YY(TRUE), GOLD, 0.6 * a, 1.5, dash=[8, 6])
-    text(ctx, "true value", x0 - 16, YY(TRUE) + 9, 28, GOLD, a, SANS_L, anchor="r")
+    line(ctx, x0, YY(TRUE), x1, YY(TRUE), INK, 0.45 * a, 1.5, dash=[8, 6])
+    text(ctx, "true value", x0 - 16, YY(TRUE) + 9, 28, INK, a, SANS_L, anchor="r")
     text(ctx, "yes ↑", x0 - 16, YY(1.2) + 9, 28, MUTED, a, SANS_L, anchor="r")
     text(ctx, "no ↓", x0 - 16, YY(-1.2) + 9, 28, MUTED, a, SANS_L, anchor="r")
     line(ctx, x0, YY(-1.5), x1, YY(-1.5), MUTED, 0.5 * a, 1)
@@ -184,6 +190,7 @@ def beat_stream(ctx, t, x, traj):
         for i in range(upto + 1):
             (ctx.line_to if i else ctx.move_to)(XX(i), YY(ms[i]))
         ctx.stroke(); ctx.restore()
+        dot(ctx, XX(upto), YY(ms[upto]), 6 if mot else 5, person_col(ms[upto]), a)
     # end labels, de-overlapped, once the stream is done
     la = a * smooth(ramp(t, 60.0, 61.5))
     if la > 0:
@@ -205,11 +212,38 @@ def surface(scale):
     return surf, ctx
 
 
+_HAND = None
+def handoff():
+    """where Act II's camera starts: its 'mind from before' node, its screen position and colour."""
+    global _HAND
+    if _HAND is None:
+        from v2 import act2
+        S = act2.simulate(); yx, yy = act2.you_xy(S)
+        _HAND = (yx, yy, tuple(float(c) for c in act2.colour(np.array([S["b0"][S["you"]]]))[0]))
+    return _HAND
+
+
+def beat_handoff(ctx, t):
+    """76-84 s: the curve folds back into one dot, which becomes a node in Act II."""
+    if t < 76.4: return
+    yx, yy, col = handoff()
+    a = smooth(ramp(t, 76.4, 77.4))
+    k = smooth(ramp(t, 78.2, 81.0))                       # 0 = full curve, 1 = folded into the dot
+    w, h = lerp(420, 12, k), lerp(200, 0, k)
+    if k < 0.999:
+        axis(ctx, yx - w / 2, yy, w, a * (1 - k), labels=False)
+        curve(ctx, yx - w / 2 + w * (0.35 / 3), yy, w, h, -0.35, 0.3, INK, a * (1 - k), 3.0, fill=0.12)
+    dot(ctx, yx, yy, 5.5, col, a)
+    ring(ctx, yx, yy, 11, INK, 0.9 * smooth(ramp(t, 81.0, 82.5)), 2.0)
+
+
 def draw(ctx, t, x, traj):
     header(ctx, t)
     beat_one(ctx, t)
     beat_minds(ctx, t)
     beat_stream(ctx, t, x, traj)
+    beat_handoff(ctx, t)
+    ladder(ctx, smooth(ramp(t, 80.0, 83.5)))
     exp = 32.0 <= t < 40.4 or 62.4 <= t < 76.4
     tag(ctx, "MODEL", "ONE MIND" if t < 40 else "MIXED NEWS",
         ("checked against survey experiments" if exp else "a Bayesian sketch, not fitted to data"), 1.0)

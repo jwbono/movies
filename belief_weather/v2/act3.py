@@ -13,6 +13,7 @@ import math, os, subprocess, sys
 import numpy as np, cairo, scipy.sparse as sp
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from lib.core import *
+from v2.lib.spine import ladder, tile_rect
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "v2", "out")
@@ -98,7 +99,9 @@ def simulate():
     keep = rng.choice(N, SAMPLE, replace=False)
     out = dict(keep=keep)
     out["loose"] = run(A, a - 0.2, LOOSE, pulses(SHOCK), keep=keep, b0=-0.2, seed=1)
-    out["tight"] = run(A, a - 0.05, TIGHT, pulses(SHOCK), keep=keep, b0=-0.5, seed=1)
+    out["tight"] = run(A, a - 0.05, TIGHT, pulses(SHOCK), keep=np.arange(N), b0=-0.5, seed=1)
+    full = out["tight"]["k"]; out["tight"]["k"] = full[:, keep]
+    out["grid0"], out["final"] = full[5].copy(), full[-1].copy()      # everyone: at year 1 (opening grid), at the end
     out["fan"] = run(A, a, TIGHT, pulses(*FAN), runs=RUNS, news=0.05, seed=3)
     dr = np.linspace(*DRIFT, STEPS)
     out["none"] = run(A, a, TIGHT, np.zeros(STEPS), drift=dr, seed=4, keep=keep)
@@ -176,18 +179,72 @@ def mark(ctx, year, amp, cy, hh, a):
     ctx.set_source_rgba(*hexc(GOLD, a)); ctx.move_to(x - 9, y - dy); ctx.line_to(x + 9, y - dy); ctx.line_to(x, y); ctx.close_path(); ctx.fill()
 
 
+def _strip_xy(vals, seed=0):
+    jit = np.random.default_rng(seed).uniform(0, 1, len(vals))
+    return SX0 + jit * (SX1 - SX0), 600 - np.clip(vals / 1.15, -1, 1) * 260
+
+
+def opening(ctx, t, R):
+    """0-5.5 s: Act II ended on 40 communities; here are this act's 40 x 50 people on the same grid.
+    The 360 we follow fly into the strip; the rest fade."""
+    b = R["grid0"]; rng = np.random.default_rng(21)
+    u = rng.uniform(0.06, 0.94, (N, 2))
+    gx = np.empty(N); gy = np.empty(N)
+    for c in range(C):
+        x, y, w, h = tile_rect(c); sl = slice(c * CS, (c + 1) * CS)
+        gx[sl] = x + u[sl, 0] * w; gy[sl] = y + u[sl, 1] * h
+    col = diverge(np.clip(b / 0.7, -1, 1))
+    K = R["keep"]; mask = np.zeros(N, bool); mask[K] = True
+    fo = 1 - smooth(ramp(t, 2.6, 4.2))
+    for i in np.where(~mask)[0]:
+        if fo > 0: dot(ctx, gx[i], gy[i], 2.4, tuple(float(x) for x in col[i]), 0.9 * fo)
+    sx, sy = _strip_xy(R["tight"]["k"][5])
+    f = smooth(ramp(t, 2.6, 5.4))
+    for j, i in enumerate(K):
+        dot(ctx, lerp(gx[i], sx[j], f), lerp(gy[i], sy[j], f), lerp(2.4, 3.2, f), tuple(float(x) for x in col[i]), 0.9)
+
+
+_CLOUD = None
+def act4_cloud():
+    """Act IV's first frame: where its simulated adults sit in 1952, and their colours."""
+    global _CLOUD
+    if _CLOUD is None:
+        from v2 import act4
+        meta, s4, _ = act4.load()
+        out = act4.cloud(s4, 1952.0, "schools")
+        X, Y, col = out[6], out[7], out[8]
+        idx = np.random.default_rng(23).permutation(len(X))[:N]
+        _CLOUD = (X[idx], Y[idx], col[idx])
+    return _CLOUD
+
+
+def closing(ctx, t, R):
+    """106-118 s: the whole population gathers into the exact cloud Act IV opens on (1952, real-data fit)."""
+    b = R["final"]
+    a = smooth(ramp(t, 106.0, 107.0))
+    sx, sy = _strip_xy(b, seed=3)
+    tx, ty, tcol = act4_cloud(); n = len(tx)
+    f = smooth(ramp(t, 107.5, 111.5)); fc = smooth(ramp(t, 110.0, 112.5))
+    col = diverge(np.clip(b / 0.7, -1, 1))
+    for i in range(n):
+        c = tuple(float(x) for x in col[i] * (1 - fc) + tcol[i] * fc)
+        dot(ctx, lerp(sx[i], tx[i], f), lerp(sy[i], ty[i], f), lerp(2.2, 2.6, f), c, 0.8 * a)
+
+
 def draw(ctx, t, R, F):
     header(ctx, t, F)
     K = R["keep"]
     # beat 1: one population, its band and its people
-    a1 = fade(t, 0.3, 10.2, 0.8, 0.6)
-    if a1 > 0:
+    a1 = fade(t, -1.0, 10.2, 0.8, 0.6)
+    if t < 5.6: opening(ctx, t, R)
+    if a1 > 0 and t >= 4.4:
         cy, hh = 600, 260; d = R["tight"]
-        up = ramp(t, 1.0, 9.0) * 50               # first 10 years, quiet
-        ends(ctx, cy, hh, a1); axis(ctx, cy, hh, a1)
-        trace(ctx, d["m"][:, 0], cy, hh, up, INK, a1, 3, d["lo"][:, 0], d["hi"][:, 0])
-        strip(ctx, d["k"][int(up)], cy, hh, a1)
-        text(ctx, "the people, now", SX0, cy + hh + 44, 24, MUTED, a1, MONO)
+        up = max(ramp(t, 5.6, 9.6) * 50, 5)        # first 10 years, quiet
+        ac = a1 * smooth(ramp(t, 4.4, 5.6))
+        ends(ctx, cy, hh, ac); axis(ctx, cy, hh, ac)
+        trace(ctx, d["m"][:, 0], cy, hh, up, INK, ac, 3, d["lo"][:, 0], d["hi"][:, 0])
+        if t >= 5.5: strip(ctx, d["k"][int(up)], cy, hh, a1)
+        text(ctx, "the people, now", SX0, cy + hh + 44, 24, MUTED, ac, MONO)
     # beat 2: same push, loose vs tight
     a2 = fade(t, 10.0, 32.2, 0.6, 0.6)
     if a2 > 0:
@@ -201,7 +258,7 @@ def draw(ctx, t, R, F):
             if up >= SHOCK[0] * PER_YEAR: mark(ctx, SHOCK[0], 1, cy, hh, a2)
             if up >= STEPS - 1:
                 verdict = "back where it started" if nm == "loose" else "stayed tipped"
-                text(ctx, verdict, TX1 - 10, cy - d["m"][-1, 0] * hh - 24, 28, GOLD, a2 * fade(t, 30.0, 32.2, 0.4, 0.4), SANS, anchor="r")
+                text(ctx, verdict, TX1 - 10, cy - d["m"][-1, 0] * hh - 24, 28, INK, a2 * fade(t, 30.0, 32.2, 0.4, 0.4), SANS, anchor="r")
     # beat 3: the fan
     a3 = fade(t, 32.0, 60.2, 0.6, 0.6)
     if a3 > 0:
@@ -225,7 +282,7 @@ def draw(ctx, t, R, F):
         cy, hh = 600, 260
         up = smooth(ramp(t, 62.0, 82.0)) * STEPS
         ends(ctx, cy, hh, a4); axis(ctx, cy, hh, a4)
-        for nm, col, w, lab in [("early", INK, 3.0, ""), ("late", GOLD, 3.0, ""), ("none", MUTED, 2.0, "")]:
+        for nm, col, w, lab in [("early", MUTED, 2.6, ""), ("none", DIM, 2.0, ""), ("late", INK, 3.2, "")]:
             m = R[nm]["m"][:, 0]
             trace(ctx, m, cy, hh, up, col, a4, w)
         for y0, nm in [(EARLY, "early"), (LATE, "late")]:
@@ -233,16 +290,18 @@ def draw(ctx, t, R, F):
         if up >= STEPS - 1:
             ab = a4 * fade(t, 82.5, 87.2, 0.5, 0.5)
             x0, y0 = 960, cy + 0.62 * hh
-            text(ctx, f"push in yr {LATE}: tips in yr {F['flip_late']:.0f}", x0, y0, 28, GOLD, ab, MONO)
-            text(ctx, f"push in yr {EARLY}: fades, tips in yr {F['flip_early']:.0f}", x0, y0 + 42, 28, INK, ab, MONO)
+            text(ctx, f"push in yr {LATE}: tips in yr {F['flip_late']:.0f}", x0, y0, 28, INK, ab, MONO)
+            text(ctx, f"push in yr {EARLY}: fades, tips in yr {F['flip_early']:.0f}", x0, y0 + 42, 28, MUTED, ab, MONO)
             text(ctx, f"no push: tips in yr {F['flip_none']:.0f}", x0, y0 + 84, 28, MUTED, ab, MONO)
     # beat 5-6: the honesty card over the faded fan, then hand-off
-    a5 = fade(t, 87.0, 118.0, 0.8, 1.2)
+    a5 = fade(t, 87.0, 106.6, 0.8, 1.0)
     if a5 > 0:
         cy, hh = 600, 260; m = R["fan"]["m"]
         for j in range(0, RUNS, 2):
             c = tuple(float(x) for x in diverge(np.clip(np.array([m[-1, j] / 0.5]), -1, 1))[0])
             trace(ctx, m[:, j], cy, hh, STEPS, c, 0.08 * a5, 1.2)
+    if t >= 106.0: closing(ctx, t, R)
+    ladder(ctx, 2 + smooth(ramp(t, 112.0, 116.5)))
     tag(ctx, "MODEL", "POPULATION", "simulated people, not fitted to data", 1.0)
 
 

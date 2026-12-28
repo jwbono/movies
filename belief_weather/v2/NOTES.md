@@ -199,3 +199,28 @@ On screen:
 - A third line on the event card.
 - The timeline slows/holds so 3-line cards stay up ≥ 3.2 s.
 - A 10 s end card lists every row (DATA tag).
+
+## Visual spine and rough cut
+
+`v2/lib/spine.py`, `python -m v2.cut` → `v2/out/belief_weather_v2_roughcut.mp4` (silent, 960×540, ~490 s).
+
+**Rules carried through every act:**
+- One dot = one person; colour = belief (blue..coral).
+- Gold only for something arriving from outside: news, the nudge, shocks, events. Removed from:
+  - the Act I "true value" line and backfire stamp
+  - Act II's "moved" count
+  - Act III's verdict labels and timing line
+  - Act V's bracket and the "god" word line
+- Grey band = middle 80%; time runs left to right; "for" is up.
+- **Ladder** (bottom right, every frame): one mind › a network › a population › the US › history. The underline slides to the next rung during each act's hand-off; the current rung's scale is written beneath.
+
+**Hand-offs** (each act ends on the frame the next begins from; a 0.5 s crossfade covers the seam):
+- **I → II:** the belief curve folds into one dot, which is a node of Act II's network. Act II opens with the camera pulled in 30× on that node, then pulls out ("the mind from before" stays ringed).
+- **II → III:** the network shrinks into one tile of an 8×5 grid of 40 communities. Act III opens on the same grid (its 40×50 people); the 360 it follows fly into the strip.
+  - Known mismatch: Act II's tiles are mixed blue/coral, while Act III's population starts "against" (blue). The colours shift across the crossfade.
+- **III → IV:** Act III's people gather into the exact positions and colours of Act IV's 1952 cloud (`act4.cloud`).
+- **IV → V:** the "did it come back?" summary, then Act V opens on the survey record ("The last 75 years: surveys").
+
+**Not done:**
+- Data-vs-model marks (hollow rings for data).
+- Music, narration, the coda.

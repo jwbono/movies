@@ -9,6 +9,7 @@ import json, math, os, subprocess, sys
 import numpy as np, cairo
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from lib.core import *
+from v2.lib.spine import ladder as rungs
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D, OUT = os.path.join(ROOT, "v2", "data"), os.path.join(ROOT, "v2", "out")
@@ -16,7 +17,7 @@ X0, X1, NOW = 120, 1840, 2025.0
 PA_C, PA_S = 420, 165              # congress panel: centre, px per DW-NOMINATE unit
 PB_T, PB_B = 650, 900              # lower panel
 DUR = 108.0
-FEAT = [("duty", BLUE), ("rights", CORAL), ("god", GOLD), ("slavery", INK), ("honour", "#8FB7A0"), ("honor", "#8FB7A0")]
+FEAT = [("duty", BLUE), ("rights", CORAL), ("god", "#B49BE0"), ("slavery", INK), ("honour", "#8FB7A0"), ("honor", "#8FB7A0")]
 
 
 def load():
@@ -56,7 +57,7 @@ def ticks(S):
 
 
 CARDS = [
-    (0.5, 5.0, ["Act IV: 75 years of surveys", "the public, asked directly (Gallup from 1935, ANES from 1948)"]),
+    (0.5, 5.0, ["The last 75 years: surveys", "the public, asked directly (Gallup from 1935, ANES from 1948)"]),
     (5.6, 13.0, ["Before polls, other witnesses.", "Roll calls: every member of Congress since 1789",
                  "height = voting record, left to right (DW-NOMINATE)"]),
     (13.4, 20.0, ["{ov1840}–{ov1850} members sit between the parties", "in the 1840s–50s; the Whigs are gone by 1855"]),
@@ -143,8 +144,8 @@ def draw(ctx, t, d, F, scale):
     if pull > 0.3:                                   # what the earlier instruments cover, at this scale
         xb0, xb1 = float(X(1789, S)), X1
         ka = smooth(clamp((pull - 0.3) / 0.4)) * fade(t, 62, 88, 1, 1)
-        line(ctx, xb0, 292, xb1, 292, GOLD, ka, 2); line(ctx, xb0, 284, xb0, 300, GOLD, ka, 2); line(ctx, xb1, 284, xb1, 300, GOLD, ka, 2)
-        text(ctx, "roll calls, print and surveys: all of this", xb1, 272, 28, GOLD, ka, SANS_L, anchor="r")
+        line(ctx, xb0, 292, xb1, 292, INK, ka, 2); line(ctx, xb0, 284, xb0, 300, INK, ka, 2); line(ctx, xb1, 284, xb1, 300, INK, ka, 2)
+        text(ctx, "roll calls, print and surveys: all of this", xb1, 272, 28, INK, ka, SANS_L, anchor="r")
     if sa > 0:
         pulse = clamp((t - 80) / 1.0)
         n_r = len(se["ngas"])
@@ -231,6 +232,7 @@ def draw(ctx, t, d, F, scale):
     ladder(ctx, t, d)
     src = {"SURVEYS": "ANES 1948–2016, GSS 1972–2024", "ROLL CALLS": "Voteview DW-NOMINATE, all 119 Congresses",
            "WORDS IN PRINT": "Google Books Ngram (2020), English", "CODED HISTORY": "Seshat; Whitehouse et al. 2019; Beheim et al. 2021"}[nm]
+    rungs(ctx, 4)
     tag(ctx, "DATA", nm, src, 1.0)
 
 

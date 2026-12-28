@@ -8,6 +8,7 @@ import numpy as np, cairo
 from scipy.cluster.vq import kmeans2
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from lib.core import *
+from v2.lib.spine import ladder, tile_rect, HOME_TILE, GRID_COLS, GRID_ROWS
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "v2", "out")
@@ -109,8 +110,27 @@ def simulate():
     C = [b0.copy()]; b = b0.copy(); rc = np.random.default_rng(5)
     while r_nb(b, E) < TARGET_R and len(C) < 400:
         b = np.clip(b + 0.012 * (med[lab] - b) + rc.normal(0, 0.01, N), -1, 1); C.append(b.copy())
+    # the mind from Act I: a node near the middle whose starting view leans the same way (blue-ish)
+    cand = np.where((b0 > -0.5) & (b0 < -0.2))[0]
+    you = int(cand[np.argmin(np.linalg.norm(P[cand] - [0.5, 0.5], axis=1))])
+    # 39 more communities like this one (same wiring rules, own random starts), for the hand-off to Act III
+    rows = np.r_[E[:, 0], E[:, 1]]; cols = np.r_[E[:, 1], E[:, 0]]
+    import scipy.sparse as sp
+    M = sp.csr_matrix((np.ones(len(rows)), (rows, cols)), (N, N)); M = sp.diags(1 / np.asarray(M.sum(1)).ravel()) @ M
+    rt = np.random.default_rng(11); T0 = rt.uniform(-1, 1, (N, 40)); T = T0.copy()
+    for _ in range(len(A) - 1): T = T + MU * (((1 - STUB) * (M @ T) + STUB * T0) - T)
+    T[:, HOME_TILE] = A[-1]
+    flips = rt.integers(0, 4, 40)
     return dict(P=P, E=E, b0=b0, inf=inf, nud=nud, seeds=seeds, moved=moved, ratio=ratio,
-                A=A, BE=BE, BP=BP, C=C, lab=lab, med=med)
+                A=A, BE=BE, BP=BP, C=C, lab=lab, med=med, you=you, tiles=T, flips=flips)
+
+
+NET = (560, 250, 800, 680)
+
+
+def you_xy(S):
+    x0, y0, w, h = NET; p = S["P"][S["you"]]
+    return x0 + p[0] * w, y0 + p[1] * h
 
 
 def facts(S):
@@ -120,9 +140,11 @@ def facts(S):
 def colour(b): return diverge(np.clip(b / 0.5, -1, 1))
 
 
-def net(ctx, P, E, b, x0, y0, w, h, a, r_dot=5.0, ring_idx=None, ring_a=0.0):
+def net(ctx, P, E, b, x0, y0, w, h, a, r_dot=5.0, ring_idx=None, ring_a=0.0, zoom=1.0, pivot=None, edge_a=1.0):
     X = x0 + P[:, 0] * w; Y = y0 + P[:, 1] * h
-    ctx.set_source_rgba(*hexc(MUTED, 0.22 * a)); ctx.set_line_width(1.0)
+    if zoom != 1.0:                                   # camera: spread positions about the pivot, dots keep their size
+        X = pivot[0] + (X - pivot[0]) * zoom; Y = pivot[1] + (Y - pivot[1]) * zoom
+    ctx.set_source_rgba(*hexc(MUTED, 0.22 * a * edge_a)); ctx.set_line_width(1.0)
     for i, j in E:
         ctx.move_to(X[i], Y[i]); ctx.line_to(X[j], Y[j])
     ctx.stroke()
@@ -149,18 +171,24 @@ def draw(ctx, t, S, F):
     header(ctx, t, F)
     P, E = S["P"], S["E"]
     # beats 1-3: one big network
-    a = fade(t, 0.3, 44.4, 0.8, 0.8)
+    a = fade(t, -1.0, 44.4, 0.8, 0.8)
     if a > 0:
-        x0, y0, w, h = 560, 250, 800, 680
+        x0, y0, w, h = NET
         if t < 30: b = at(S["inf"], smooth(ramp(t, 9.0, 27.0)))
         else: b = at(S["nud"], smooth(ramp(t, 32.0, 41.0)))
-        net(ctx, P, E, b, x0, y0, w, h, a, 5.5, S["seeds"], fade(t, 30.5, 44.4, 0.6, 0.6))
-        readout(ctx, 1400, 520, "neighbours agree:", r_nb(b, E), a)
-        text(ctx, "0 = no more than strangers", 1400, 560, 28, MUTED, a, SANS_L)
-        text(ctx, "1 = neighbours identical", 1400, 596, 28, MUTED, a, SANS_L)
+        z = math.exp(math.log(30.0) * (1 - smooth(ramp(t, 0.6, 6.0))))        # pull out from Act I's single mind
+        yx, yy = you_xy(S)
+        net(ctx, P, E, b, x0, y0, w, h, a, 5.5, S["seeds"], fade(t, 30.5, 44.4, 0.6, 0.6),
+            zoom=z, pivot=(yx, yy), edge_a=smooth(ramp(t, 1.0, 4.0)))
+        ring(ctx, yx, yy, 11, INK, a * 0.9, 2.0)                                  # the mind from Act I, kept marked
+        text(ctx, "the mind from before", yx + 18, yy - 16, 26, INK, fade(t, 1.5, 12.0, 0.6, 0.8), SANS_L)
+        ar = a * smooth(ramp(t, 5.0, 6.5))
+        readout(ctx, 1400, 520, "neighbours agree:", r_nb(b, E), ar)
+        text(ctx, "0 = no more than strangers", 1400, 560, 28, MUTED, ar, SANS_L)
+        text(ctx, "1 = neighbours identical", 1400, 596, 28, MUTED, ar, SANS_L)
         if t >= 32:
             d = b - S["inf"][-1]
-            text(ctx, f"moved: {int((np.abs(d) > 0.05).sum())} people", 1400, 680, 30, GOLD, a * fade(t, 32, 44.4, 0.5, 0.6), MONO)
+            text(ctx, f"moved: {int((np.abs(d) > 0.05).sum())} people", 1400, 680, 30, INK, a * fade(t, 32, 44.4, 0.5, 0.6), MONO)
     # beat 4: triptych
     a2 = fade(t, 44.0, 91.0, 0.8, 0.8)
     if a2 > 0:
@@ -178,6 +206,22 @@ def draw(ctx, t, S, F):
             text(ctx, nm, x0, 330, 34, INK, a2, SANS)
             text(ctx, sub, x0, 870, 28, MUTED, a2, SANS_L)
             readout(ctx, x0, 916, "neighbours agree:", r_nb(b, EE), a2 * smooth(ramp(t, 59.0, 60.5)) if t < 60 else a2)
+    # hand-off: this network shrinks into one tile of 40 communities (Act III starts on the same grid)
+    if t >= 90.6:
+        f = smooth(ramp(t, 91.0, 95.0))
+        tx, ty, tw, th = tile_rect(HOME_TILE); x0, y0, w, h = NET
+        rx, ry, rw, rh = lerp(x0, tx, f), lerp(y0, ty, f), lerp(w, tw, f), lerp(h, th, f)
+        net(ctx, P, E, S["tiles"][:, HOME_TILE], rx, ry, rw, rh, smooth(ramp(t, 90.6, 91.4)), lerp(5.5, 1.8, f))
+        ao = smooth(ramp(t, 94.5, 97.5))
+        if ao > 0:
+            for c in range(GRID_COLS * GRID_ROWS):
+                if c == HOME_TILE: continue
+                Pc = P.copy(); fl = S["flips"][c]
+                if fl & 1: Pc[:, 0] = 1 - Pc[:, 0]
+                if fl & 2: Pc[:, 1] = 1 - Pc[:, 1]
+                tx, ty, tw, th = tile_rect(c)
+                net(ctx, Pc, E, S["tiles"][:, c], tx, ty, tw, th, ao, 1.8)
+    ladder(ctx, 1 + smooth(ramp(t, 96.0, 99.5)))
     tag(ctx, "MODEL", "NETWORK", "simulated people and ties, not fitted to data", 1.0)
 
 
