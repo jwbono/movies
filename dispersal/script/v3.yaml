@@ -1,0 +1,44 @@
+# DISPERSAL v3 — picture first. No narration over the picture: the telemetry readout, labels and
+# charts carry the scenes; plain intertitle cards (silence, collar ping) sit between them.
+# Scenes reuse v2 modules (script/scenes.yaml): module, offset into that scene, duration, beat overrides.
+# Card facts: September 2011 [F3]; no other wolves [F5]; pups 2014 [F8]; Sierra Valley losses [F17];
+# October 2025 removal [F18]; daughter / LA County [F16]; Yellowstone 1995 [F19]; elk mortality [F20];
+# wolves chose where to settle [F30]; most of California without wolves [F31]; elk mortality [F31].
+title: Dispersal
+fps: 30
+size: [1920, 1080]
+
+scenes:
+  - {id: s0, name: Cold open, duration: 18}
+  - {id: s1, name: Silence, duration: 17, full_duration: 17, beats: {spin1: 14.5}, audio_fade_out: 1.2}
+
+  - {id: c01, module: card, name: Card, duration: 3.6, text: "September 2011."}
+  - {id: s2a, module: s2, name: The walk, offset: 5, duration: 39, audio_fade_in: 0.4, audio_fade_out: 0.5}
+  - {id: c02, module: card, name: Card, duration: 4.2, text: "There were no other wolves in California."}
+  - {id: s2b, module: s2, name: The way back, offset: 44, duration: 12, audio_fade_in: 0.6, audio_fade_out: 1.5}
+
+  - {id: c03, module: card, name: Card, duration: 4.5, text: "In 2014, back in Oregon,\nhe had pups."}
+  - {id: s4, name: The lineage, duration: 51, audio_fade_out: 1.5}
+
+  - {id: c04, module: card, name: Card, duration: 4.5, text: "Sierra Valley.\nSeventy cattle in one grazing season."}
+  - {id: s5a, module: s5, name: The bill, offset: 2, duration: 14.5, audio_fade_in: 0.4, audio_fade_out: 0.5}
+  - {id: c05, module: card, name: Card, duration: 4.5, text: "October 2025.\nThe state killed four of them."}
+  - {id: s5c, module: s5, name: The removal, offset: 16.5, duration: 13.5, audio_fade_in: 0.4, audio_fade_out: 0.3}
+
+  - {id: c06, module: card, name: Card, duration: 3.6, text: "One of the pack's daughters."}
+  - {id: s5ba, module: s5b, name: Her walk, offset: 1, duration: 20.5, audio_fade_in: 0.4, audio_fade_out: 0.5}
+  - {id: c07, module: card, name: Card, duration: 4.0, text: "February 7, 2026.\nLos Angeles County."}
+  - {id: s5bb, module: s5b, name: The turn, offset: 21.5, duration: 14.5, audio_fade_in: 0.3, audio_fade_out: 1.5}
+
+  - {id: c08, module: card, name: Card, duration: 3.6, text: "Yellowstone, 1995."}
+  - {id: s6a, module: s6, name: The story everyone tells, offset: 0, duration: 28.5, audio_fade_out: 0.5}
+  - {id: c09, module: card, name: Card, duration: 4.2, text: "Hunters, cougars and bears\nwere killing elk too."}
+  - {id: s6b, module: s6, name: Everything at once, offset: 28.5, duration: 33.5, audio_fade_in: 0.4, audio_fade_out: 1.5}
+
+  - {id: s7a, module: s7, name: Staggered arrival, offset: 0, duration: 12, audio_fade_out: 0.5}
+  - {id: c10, module: card, name: Card, duration: 3.6, text: "Wolves chose where to settle."}
+  - {id: s7b, module: s7, name: The experiment nobody designed, offset: 13, duration: 26, audio_fade_in: 0.4, audio_fade_out: 0.5}
+  - {id: c11, module: card, name: Card, duration: 4.2, text: "Most of California has no wolves yet."}
+  - {id: s7c, module: s7, name: The southern Sierra, offset: 40, duration: 16, audio_fade_in: 0.4, audio_fade_out: 0.1}
+
+  - {id: end, name: End card, duration: 12}

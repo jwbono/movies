@@ -23,7 +23,7 @@ OUT = os.path.join(ROOT, "out")
 # Alternate cuts: DISPERSAL_SCRIPT=<stem> loads script/<stem>.yaml and keeps its renders, score and output apart.
 STEM = os.environ.get("DISPERSAL_SCRIPT", "scenes")
 TAG = "dispersal" if STEM == "scenes" else STEM
-SCENES_OUT = os.path.join(SCENES_OUT if STEM == "scenes" else f"scenes_{STEM}")
+SCENES_OUT = os.path.join(OUT, "scenes" if STEM == "scenes" else f"scenes_{STEM}")
 QUAL = {"low": dict(scale=0.5, crf=23), "high": dict(scale=1.0, crf=18)}
 
 
