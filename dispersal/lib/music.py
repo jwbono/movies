@@ -298,7 +298,20 @@ def build_from_slices(script, stem):
         n = int(round(sc["duration"] * SR))
         mod = sc.get("module", sc["id"])
         if mod not in starts:
-            parts.append(np.zeros((n, 2), np.float32)); continue
+            # intertitle: the score drops out, the collar keeps pinging
+            seg = np.zeros(n, np.float32)
+            ping = chirp()
+            per, t0 = sc.get("ping_period", 2.0), sc.get("ping_start", 0.45)
+            tt = t0
+            while tt < sc["duration"] - 0.3:
+                place(seg, ping, tt, sc.get("ping_gain", 0.16))
+                tt += per
+            seg = reverb(seg, sec=2.6, wet=0.35)
+            fo = int(0.25 * SR); seg[n - fo:] *= np.linspace(1, 0, fo)
+            d = int(0.011 * SR)
+            R = np.concatenate([np.zeros(d, np.float32), seg[:-d]]) * 0.97 + 0.03 * seg
+            st_ = np.stack([seg, R], -1); st_ *= sc.get("ping_peak", 0.12) / (np.abs(st_).max() + 1e-9)
+            parts.append(st_); continue
         i0 = int(round((starts[mod] + sc.get("offset", 0)) * SR))
         seg = src[i0:i0 + n].copy()
         if len(seg) < n: seg = np.concatenate([seg, np.zeros((n - len(seg), 2), np.float32)])
